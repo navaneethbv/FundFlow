@@ -11,7 +11,7 @@ const STATUS_TONE: Record<string, ProgressBarTone> = {
 };
 
 function currentMonthMarkerPercent(month?: string, today?: string): number | null {
-  if (!month || !today || today.slice(0, 7) !== month) return null;
+  if (!month || today?.slice(0, 7) !== month) return null;
   const [yearStr, monthStr, dayStr] = today.split("-");
   const year = Number(yearStr);
   const monthIndex = Number(monthStr);

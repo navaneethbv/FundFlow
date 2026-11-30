@@ -48,7 +48,7 @@ export default function AskAiButton() {
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     void submitQuestion(question);
   }
@@ -145,13 +145,13 @@ export default function AskAiButton() {
         {error && <FormMessage message={error} className="mt-4 text-sm" />}
 
         {answer && (
-          <div
-            role="status"
+          <output
+            htmlFor="ask-ai-input"
             data-money
-            className="mt-4 whitespace-pre-wrap rounded-field border border-panel-border bg-panel-2 p-3 text-sm leading-6 text-foreground"
+            className="mt-4 block whitespace-pre-wrap rounded-field border border-panel-border bg-panel-2 p-3 text-sm leading-6 text-foreground"
           >
             {answer}
-          </div>
+          </output>
         )}
 
         <p className="mt-4 text-xs text-muted">

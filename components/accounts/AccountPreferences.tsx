@@ -131,7 +131,7 @@ export default function AccountPreferences({
           );
         })}
         <Button onClick={save} loading={saving}>Save preferences</Button>
-        {status && <p role="status" className="text-sm text-muted">{status}</p>}
+        {status && <output className="block text-sm text-muted">{status}</output>}
         {errorMessage && <p role="alert" className="text-sm text-danger">{errorMessage}</p>}
       </div>
     </details>

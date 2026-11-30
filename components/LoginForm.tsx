@@ -203,7 +203,7 @@ export default function LoginForm() {
     digitRefs.current[Math.min(pasted.length, 5)]?.focus();
   }
 
-  async function handlePasswordReset(e: React.FormEvent<HTMLFormElement>) {
+  async function handlePasswordReset(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const targetEmail = email.trim();
     if (!targetEmail) return;
@@ -225,7 +225,7 @@ export default function LoginForm() {
 
   return (
     <div className="space-y-6">
-      {forgotMode && !mfaRequired ? (
+      {forgotMode && !mfaRequired && (
         <form onSubmit={handlePasswordReset} className="space-y-4">
           <p className="text-sm text-muted">
             Enter your account email and we&apos;ll send a link to reset your password.
@@ -245,9 +245,7 @@ export default function LoginForm() {
             {loading ? "Sending..." : "Send reset link"}
           </Button>
           {resetStatus && (
-            <p role="status" className="text-sm text-success">
-              {resetStatus}
-            </p>
+            <output className="block text-sm text-success">{resetStatus}</output>
           )}
           <Button
             type="button"
@@ -262,7 +260,9 @@ export default function LoginForm() {
             Back to sign in
           </Button>
         </form>
-      ) : !mfaRequired ? (
+      )}
+
+      {!forgotMode && !mfaRequired && (
         <form onSubmit={handlePasswordSubmit} className="space-y-4">
           <Field label="Email" htmlFor="login-email">
             <Input
@@ -321,7 +321,9 @@ export default function LoginForm() {
             <p className="text-xs text-muted">{passkeyAvailability.reason}</p>
           )}
         </form>
-      ) : (
+      )}
+
+      {mfaRequired && (
         <form onSubmit={handleMfaSubmit} className="space-y-4">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent">
             <ShieldCheck aria-hidden className="h-6 w-6" />

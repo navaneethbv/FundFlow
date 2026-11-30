@@ -75,7 +75,7 @@ describe("UI audit fixes", () => {
       }),
     );
     const matches = html.match(/Manage recurring/g) ?? [];
-    expect(matches.length).toBe(1);
+    expect(matches).toHaveLength(1);
   });
 
   it("contains sr-only spans inside relative containers and shows +N more in RecurringCalendar", () => {
