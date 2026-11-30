@@ -22,7 +22,7 @@ export default function BankConnections({ items }: Readonly<{ items: BankConnect
           return (
             <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div className="min-w-0">
-                <p className="break-words text-sm font-semibold">{name}</p>
+                <p className="break-words text-sm font-medium">{name}</p>
                 <p className={item.status === "error" ? "text-xs text-warning" : "text-xs text-muted"}>
                   {STATUS_LABELS[item.status]}
                 </p>

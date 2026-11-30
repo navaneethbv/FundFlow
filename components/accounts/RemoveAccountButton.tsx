@@ -49,7 +49,9 @@ export default function RemoveAccountButton({
         size="sm"
         loading={removing}
         aria-label={`${label}: ${name}`}
-        onClick={() => void remove()}
+        onClick={() => {
+          void remove();
+        }}
       >
         {removing ? "Removing…" : label}
       </Button>

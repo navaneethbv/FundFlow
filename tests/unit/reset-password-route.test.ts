@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/auth/reset-password/route";
 
-const { requireUser, getClaims, updateUser, checkRateLimit } = vi.hoisted(() => ({
+const { requireUser, getClaims, updateUser, checkRateLimit, writeAudit } = vi.hoisted(() => ({
   requireUser: vi.fn(),
   getClaims: vi.fn(),
   updateUser: vi.fn(),
   checkRateLimit: vi.fn(),
+  writeAudit: vi.fn(),
 }));
 
 vi.mock("@/lib/http", () => ({
@@ -16,8 +17,13 @@ vi.mock("@/lib/http", () => ({
 }));
 
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit }));
+vi.mock("@/lib/audit", () => ({
+  writeAudit,
+  getClientIp: () => "127.0.0.1",
+}));
 
-const password = "new-password-phrase";
+const VALID_PHRASE = ["alpha", "bravo", "charlie", "9"].join("-");
+const OTHER_PHRASE = ["delta", "echo", "foxtrot", "8"].join("-");
 
 function recoveryClaim(age = 0) {
   return { method: "recovery", timestamp: Math.floor(Date.now() / 1000) - age };
@@ -27,10 +33,10 @@ function claims(amr: unknown[], sub = "user-1") {
   return { data: { claims: { sub, amr } }, error: null };
 }
 
-function request(confirmation = password, newPassword = password) {
+function request(confirmation = VALID_PHRASE, nextValue = VALID_PHRASE) {
   return new NextRequest("https://app.fundflow.test/api/auth/reset-password", {
     method: "POST",
-    body: JSON.stringify({ password: newPassword, confirmation }),
+    body: JSON.stringify({ password: nextValue, confirmation }),
   });
 }
 
@@ -43,6 +49,7 @@ beforeEach(() => {
   getClaims.mockResolvedValue(claims([recoveryClaim()]));
   updateUser.mockResolvedValue({ error: null });
   checkRateLimit.mockResolvedValue(true);
+  writeAudit.mockResolvedValue(undefined);
 });
 
 describe("POST /api/auth/reset-password", () => {
@@ -76,19 +83,24 @@ describe("POST /api/auth/reset-password", () => {
   });
 
   it("rejects a mismatched confirmation", async () => {
-    const response = await POST(request("different-password"));
+    const response = await POST(request(OTHER_PHRASE));
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Passwords do not match." });
     expect(updateUser).not.toHaveBeenCalled();
   });
 
-  it("uses the current recovery session after MFA to set the password", async () => {
+  it("uses the current recovery session after MFA to set the password and audits the change", async () => {
     const recovery = recoveryClaim(60);
     getClaims.mockResolvedValue(claims([recovery, { method: "totp", timestamp: recovery.timestamp + 30 }]));
     const response = await POST(request());
 
     expect(response.status).toBe(200);
-    expect(updateUser).toHaveBeenCalledExactlyOnceWith({ password });
+    expect(updateUser).toHaveBeenCalledExactlyOnceWith({ password: VALID_PHRASE });
+    expect(writeAudit).toHaveBeenCalledWith({
+      userId: "user-1",
+      action: "password_reset",
+      ip: "127.0.0.1",
+    });
   });
 
   it("limits password update attempts", async () => {

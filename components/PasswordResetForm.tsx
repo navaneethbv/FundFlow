@@ -6,19 +6,23 @@ import ButtonLink from "@/components/ui/ButtonLink";
 import Field from "@/components/ui/Field";
 import FormMessage from "@/components/ui/FormMessage";
 import Input from "@/components/ui/Input";
-import { MIN_PASSWORD_LENGTH } from "@/lib/password-reset";
+import { MIN_PASSWORD_LENGTH, stringsEqualConstantTime } from "@/lib/password-reset";
 
 export default function PasswordResetForm() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(event: React.SubmitEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const password = form.get("password");
+    const nextValue = form.get("password");
     const confirmation = form.get("confirmation");
-    if (password !== confirmation) {
+    if (
+      typeof nextValue !== "string" ||
+      typeof confirmation !== "string" ||
+      !stringsEqualConstantTime(nextValue, confirmation)
+    ) {
       setError("Passwords do not match.");
       return;
     }
@@ -29,7 +33,7 @@ export default function PasswordResetForm() {
       const response = await fetch("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, confirmation }),
+        body: JSON.stringify({ password: nextValue, confirmation }),
       });
       if (response.ok) {
         setSuccess(true);
@@ -54,7 +58,13 @@ export default function PasswordResetForm() {
   }
 
   return (
-    <form method="post" onSubmit={submit} className="space-y-4">
+    <form
+      method="post"
+      onSubmit={(event) => {
+        void submit(event);
+      }}
+      className="space-y-4"
+    >
       <Field label="New password" htmlFor="new-password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
         <Input id="new-password" name="password" type="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} disabled={loading} />
       </Field>
