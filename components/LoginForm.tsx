@@ -1,5 +1,6 @@
 "use client";
 
+import { INVALID_RECOVERY_LINK, PASSWORD_RESET_PATH } from "@/lib/password-reset";
 import { safeReturnPath } from "@/lib/return-path";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,6 +17,7 @@ import { ShieldCheck } from "@/components/ui/icons";
 
 // Errors forwarded by /auth/callback (e.g. an expired email-confirmation link).
 const CALLBACK_ERRORS: Record<string, string> = {
+  reset_link_invalid: INVALID_RECOVERY_LINK,
   confirmation_failed:
     "That confirmation link is invalid or expired. Try signing in, or sign up again to get a new link.",
   missing_code:
@@ -31,7 +33,7 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mfaRequired, setMfaRequired] = useState(false);
-  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotMode, setForgotMode] = useState(searchParams.get("error") === "reset_link_invalid");
   const [resetStatus, setResetStatus] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(
@@ -212,7 +214,7 @@ export default function LoginForm() {
     setLoading(true);
     try {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(targetEmail, {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/settings?section=security")}`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(PASSWORD_RESET_PATH)}`,
       });
       if (resetError) throw resetError;
       setResetStatus("If an account exists for that email, a password reset link has been sent.");

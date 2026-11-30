@@ -186,6 +186,7 @@ export async function DELETE(request: NextRequest) {
       .from("manual_accounts")
       .select("id")
       .eq("id", body.id)
+      .eq("user_id", user.id)
       .maybeSingle();
     if (ownershipError) throw ownershipError;
     if (!visible) {

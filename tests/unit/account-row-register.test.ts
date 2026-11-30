@@ -1,10 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import AccountRow from "@/components/accounts/AccountRow";
 import AccountGroup from "@/components/accounts/AccountGroup";
 import NetWorthHero from "@/components/accounts/NetWorthHero";
 import type { AccountsPageRow } from "@/lib/accounts-page";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 
 function row(partial: Partial<AccountsPageRow> = {}): AccountsPageRow {
   return {
@@ -30,6 +34,22 @@ function row(partial: Partial<AccountsPageRow> = {}): AccountsPageRow {
 }
 
 describe("AccountRow", () => {
+  it("only offers individual removal for manual accounts owned by the viewer", () => {
+    const owned = renderToStaticMarkup(
+      createElement(AccountRow, { row: row({ source: "manual" }), viewerId: "user-1" }),
+    );
+    const shared = renderToStaticMarkup(
+      createElement(AccountRow, { row: row({ source: "manual" }), viewerId: "user-2" }),
+    );
+    const linked = renderToStaticMarkup(
+      createElement(AccountRow, { row: row(), viewerId: "user-1" }),
+    );
+
+    expect(owned).toContain("Remove account: Checking");
+    expect(shared).not.toContain("Remove account");
+    expect(linked).not.toContain("Remove account");
+  });
+
   it("draws the full-history trend only when it covers more than the 30-day one", () => {
     const same = renderToStaticMarkup(
       createElement(AccountRow, { row: row({ spark: [1, 2, 3], sparkLong: [1, 2, 3] }) }),
