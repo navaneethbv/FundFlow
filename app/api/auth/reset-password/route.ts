@@ -1,10 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientIp, writeAudit } from "@/lib/audit";
 import { withUser } from "@/lib/authed-route";
-import { safeEqual } from "@/lib/crypto";
 import { badRequest } from "@/lib/http";
 import { hasRecentPasswordRecovery } from "@/lib/password-recovery-session";
-import { INVALID_RECOVERY_LINK, MIN_PASSWORD_LENGTH } from "@/lib/password-reset";
+import {
+  INVALID_RECOVERY_LINK,
+  MIN_PASSWORD_LENGTH,
+  stringsEqualConstantTime,
+} from "@/lib/password-reset";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-body";
 
@@ -24,7 +27,7 @@ export async function POST(request: NextRequest) {
     if (typeof nextValue !== "string" || nextValue.length < MIN_PASSWORD_LENGTH) {
       return badRequest(`Use at least ${MIN_PASSWORD_LENGTH} characters for your new password.`);
     }
-    if (typeof confirmation !== "string" || !safeEqual(nextValue, confirmation)) {
+    if (typeof confirmation !== "string" || !stringsEqualConstantTime(nextValue, confirmation)) {
       return badRequest("Passwords do not match.");
     }
 
