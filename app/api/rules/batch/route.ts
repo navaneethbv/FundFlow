@@ -126,20 +126,14 @@ async function fetchCandidateTransactions(
   }));
 }
 
-async function applyBatchLivePersistence(
-  modifiedItems: SimulationItem[],
-  supabase: SupabaseClient,
-  userId: string,
-  auditContext: {
-    ip: string | null;
-    totalEvaluated: number;
-    matchedCount: number;
-  },
-): Promise<number> {
-  let appliedCount = 0;
+type BatchAuditContext = {
+  ip: string | null;
+  totalEvaluated: number;
+  matchedCount: number;
+};
 
-  // A. Bulk upsert annotations (tags and display_category)
-  const annotationRows = modifiedItems
+function buildAnnotationUpsertRows(modifiedItems: SimulationItem[], userId: string) {
+  return modifiedItems
     .filter(
       (r) =>
         (r.updated.category && r.updated.category !== r.original.category) ||
@@ -155,82 +149,115 @@ async function applyBatchLivePersistence(
         : {}),
       updated_at: new Date().toISOString(),
     }));
+}
 
+function groupMerchantRenames(modifiedItems: SimulationItem[]): Array<[string, string[]]> {
+  const byMerchant = new Map<string, string[]>();
+  for (const item of modifiedItems) {
+    const targetName = item.updated.merchant;
+    if (!targetName || targetName === item.original.merchant) continue;
+    const list = byMerchant.get(targetName) ?? [];
+    list.push(item.transactionId);
+    byMerchant.set(targetName, list);
+  }
+  return [...byMerchant.entries()];
+}
+
+async function auditBatchFailure(
+  userId: string,
+  auditContext: BatchAuditContext,
+  appliedCount: number,
+  failedTable: "transaction_annotations" | "transactions",
+): Promise<void> {
+  await writeAudit({
+    userId,
+    action: "rules_batch_applied",
+    ip: auditContext.ip,
+    metadata: {
+      phase: "result",
+      totalEvaluated: auditContext.totalEvaluated,
+      matchedCount: auditContext.matchedCount,
+      appliedCount,
+      failed_table: failedTable,
+    },
+  });
+}
+
+async function updateMerchantChunks(
+  service: ReturnType<typeof createServiceClient>,
+  userId: string,
+  newMerchant: string,
+  chunks: string[][],
+  index = 0,
+): Promise<unknown> {
+  if (index >= chunks.length) return null;
+  const { error } = await service
+    .from("transactions")
+    .update({ merchant_name: newMerchant, updated_at: new Date().toISOString() })
+    .in("id", chunks[index]!)
+    .eq("user_id", userId);
+  if (error) return error;
+  return updateMerchantChunks(service, userId, newMerchant, chunks, index + 1);
+}
+
+async function applyMerchantRenames(
+  entries: Array<[string, string[]]>,
+  userId: string,
+  annotatedIds: Set<string>,
+  auditContext: BatchAuditContext,
+  initialAppliedCount: number,
+): Promise<number> {
+  if (entries.length === 0) return initialAppliedCount;
+  const service = createServiceClient();
+  let appliedCount = initialAppliedCount;
+
+  const runEntry = async (index: number): Promise<void> => {
+    if (index >= entries.length) return;
+    const [newMerchant, ids] = entries[index]!;
+    const merchantError = await updateMerchantChunks(
+      service,
+      userId,
+      newMerchant,
+      chunkValues(ids),
+    );
+    if (merchantError) {
+      await auditBatchFailure(userId, auditContext, appliedCount, "transactions");
+      throw merchantError;
+    }
+    appliedCount += ids.filter((id) => !annotatedIds.has(id)).length;
+    return runEntry(index + 1);
+  };
+
+  await runEntry(0);
+  return appliedCount;
+}
+
+async function applyBatchLivePersistence(
+  modifiedItems: SimulationItem[],
+  supabase: SupabaseClient,
+  userId: string,
+  auditContext: BatchAuditContext,
+): Promise<number> {
+  let appliedCount = 0;
+
+  // A. Bulk upsert annotations (tags and display_category)
+  const annotationRows = buildAnnotationUpsertRows(modifiedItems, userId);
   if (annotationRows.length > 0) {
     const { error: upsertError } = await supabase
       .from("transaction_annotations")
       .upsert(annotationRows, { onConflict: "user_id,transaction_id" });
 
     if (upsertError) {
-      await writeAudit({
-        userId,
-        action: "rules_batch_applied",
-        ip: auditContext.ip,
-        metadata: {
-          phase: "result",
-          totalEvaluated: auditContext.totalEvaluated,
-          matchedCount: auditContext.matchedCount,
-          appliedCount,
-          failed_table: "transaction_annotations",
-        },
-      });
+      await auditBatchFailure(userId, auditContext, appliedCount, "transaction_annotations");
       throw upsertError;
     }
     appliedCount += annotationRows.length;
   }
 
   // B. Persist merchant renaming to transactions table (grouped by target merchant name)
-  const merchantUpdates = modifiedItems.filter(
-    (r) => r.updated.merchant && r.updated.merchant !== r.original.merchant,
-  );
-  if (merchantUpdates.length > 0) {
-    const service = createServiceClient();
-    const byMerchant = new Map<string, string[]>();
-    for (const item of merchantUpdates) {
-      const targetName = item.updated.merchant;
-      if (!targetName) {
-        continue;
-      }
-      const list = byMerchant.get(targetName) ?? [];
-      list.push(item.transactionId);
-      byMerchant.set(targetName, list);
-    }
-
-    for (const [newMerchant, ids] of byMerchant.entries()) {
-      let merchantError: unknown = null;
-      for (const idChunk of chunkValues(ids)) {
-        ({ error: merchantError } = await service
-          .from("transactions")
-          .update({ merchant_name: newMerchant, updated_at: new Date().toISOString() })
-          .in("id", idChunk)
-          .eq("user_id", userId));
-        if (merchantError) break;
-      }
-
-      if (merchantError) {
-        await writeAudit({
-          userId,
-          action: "rules_batch_applied",
-          ip: auditContext.ip,
-          metadata: {
-            phase: "result",
-            totalEvaluated: auditContext.totalEvaluated,
-            matchedCount: auditContext.matchedCount,
-            appliedCount,
-            failed_table: "transactions",
-          },
-        });
-        throw merchantError;
-      }
-
-      const notInAnnotations = ids.filter(
-        (id) => !annotationRows.some((a) => a.transaction_id === id),
-      );
-      appliedCount += notInAnnotations.length;
-    }
-  }
-
-  return appliedCount;
+  const annotatedIds = new Set(annotationRows.map((a) => a.transaction_id));
+  const merchantEntries = groupMerchantRenames(modifiedItems);
+  return applyMerchantRenames(merchantEntries, userId, annotatedIds, auditContext, appliedCount);
 }
 
 export async function POST(req: NextRequest) {

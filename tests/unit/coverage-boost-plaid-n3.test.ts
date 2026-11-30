@@ -255,12 +255,20 @@ describe("coverage-boost-plaid-n3", () => {
 
   describe("POST /api/plaid/disconnect", () => {
     const ownedClient = (deleteError: unknown) => {
-      const chain = {
-        then: (r: (v: unknown) => unknown) => r({ error: deleteError }),
-        delete: () => chain,
-        eq: () => chain,
+      const selectChain = {
+        then: (r: (v: unknown) => unknown) => r({ data: [], error: null }),
+        select: () => selectChain,
+        eq: () => selectChain,
+        in: () => selectChain,
       };
-      return { from: vi.fn().mockReturnValue(chain) };
+      const deleteChain = {
+        then: (r: (v: unknown) => unknown) => r({ error: deleteError }),
+        delete: () => deleteChain,
+        eq: () => deleteChain,
+      };
+      return {
+        from: vi.fn((table: string) => (table === "plaid_items" ? deleteChain : selectChain)),
+      };
     };
 
     it("returns response when requireOwnedItem fails", async () => {

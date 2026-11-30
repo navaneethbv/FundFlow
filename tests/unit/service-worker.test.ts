@@ -29,4 +29,10 @@ describe("service worker cache invalidation", () => {
   it("does not write failed responses into the cache", () => {
     expect(sw).toMatch(/response\.ok/);
   });
+
+  it("prunes cached static assets to a bounded entry limit", () => {
+    expect(sw).toMatch(/MAX_CACHE_ENTRIES\s*=\s*\d+/);
+    expect(sw).toContain("trimCache(cache)");
+    expect(sw).toMatch(/cache\.delete\(key\)/);
+  });
 });
