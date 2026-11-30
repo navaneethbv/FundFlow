@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await createServiceClient()
       .from("api_tokens")
       .insert({ user_id: user.id, name, token_hash: hashApiToken(token), expires_at: expiresAt, scopes })
-      .select("id, name, created_at, expires_at")
+      .select("id, name, created_at, expires_at, scopes")
       .single();
     if (error) throw error;
 

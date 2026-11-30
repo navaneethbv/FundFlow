@@ -540,7 +540,7 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
         {showLedgerRows && state.view !== "calendar" && (
 
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <Panel padding="none" className="min-w-0 overflow-hidden">
+            <Panel padding="none" className="min-w-0">
               {transactionReviewEnabled && (
                 <TransactionReviewBulkStrip
                   eligibleRows={rows
@@ -576,13 +576,13 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
                 <table className="w-full text-base">
                   <thead className="sticky top-0 z-10 bg-panel-2">
                     <tr className="border-b border-panel-border text-left text-sm text-muted tabular-nums">
+                      {isFeatureEnabled("bulkEdit") && (
+                        <th className="w-10 px-3 py-3 text-center"><span className="sr-only">Bulk select</span></th>
+                      )}
                       {transactionReviewEnabled && (
                         <th className="w-10 px-3 py-3 text-center">
-                          <span className="sr-only">Select</span>
+                          <span className="sr-only">Select for review</span>
                         </th>
-                      )}
-                      {isFeatureEnabled("bulkEdit") && (
-                        <th className="w-10 px-3 py-3 text-center"><span className="sr-only">Select</span></th>
                       )}
                       <th className="px-4 py-3 font-medium">Date</th>
                       <th className="px-4 py-3 font-medium">Merchant</th>
@@ -590,7 +590,7 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
                         <th className="hidden px-4 py-3 font-medium sm:table-cell">Category</th>
                       )}
                       {visibleColumns.has("account") && (
-                        <th className="hidden px-4 py-3 font-medium md:table-cell">Account</th>
+                        <th className="hidden px-4 py-3 font-medium sm:table-cell">Account</th>
                       )}
                       <th className="px-4 py-3 text-right font-medium">Amount</th>
                       <th className="px-4 py-3 text-right font-medium">

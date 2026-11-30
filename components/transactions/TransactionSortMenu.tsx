@@ -100,7 +100,7 @@ export default function TransactionSortMenu({
         <ChevronDown aria-hidden className="h-4 w-4" />
       </button>
       {open && (
-        <dialog open ref={panelRef} aria-label="Sort transactions" className="absolute left-auto right-0 top-auto z-40 m-0 mt-2 w-72 space-y-4 rounded-card border border-panel-border bg-panel p-4 text-foreground shadow-float">
+        <dialog open ref={panelRef} aria-label="Sort transactions" className="absolute left-0 top-full z-40 m-0 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-4 rounded-card border border-panel-border bg-panel p-4 text-foreground shadow-float sm:left-auto sm:right-0">
           <label className="block text-xs font-medium text-muted">
             Sort by
             <Select aria-label="Sort by" value={draftField} onChange={(event) => setDraftField(event.target.value as LedgerSortField)} className="mt-1">

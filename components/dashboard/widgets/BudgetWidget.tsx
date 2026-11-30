@@ -10,16 +10,35 @@ const STATUS_TONE: Record<string, ProgressBarTone> = {
   "on-track": "success",
 };
 
+function currentMonthMarkerPercent(month?: string, today?: string): number | null {
+  if (!month || today?.slice(0, 7) !== month) return null;
+  const [yearStr, monthStr, dayStr] = today.split("-");
+  const year = Number(yearStr);
+  const monthIndex = Number(monthStr);
+  const day = Number(dayStr);
+  if (!Number.isInteger(year) || !Number.isInteger(monthIndex) || !Number.isInteger(day)) {
+    return null;
+  }
+  const daysInMonth = new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
+  if (daysInMonth <= 0) return null;
+  return Math.max(0, Math.min(100, Math.round((day / daysInMonth) * 100)));
+}
+
 export default function BudgetWidget({
   groups,
   currency,
+  month,
+  today,
   error = null,
 }: Readonly<{
   groups: DashboardBudgetGroup[];
   currency: string;
+  month?: string;
+  today?: string;
   error?: string | null;
 }>) {
   const totalSpent = groups.reduce((sum, group) => sum + group.spent, 0);
+  const markerPercent = currentMonthMarkerPercent(month, today);
 
   return (
     <WidgetShell
@@ -54,6 +73,7 @@ export default function BudgetWidget({
                 size="md"
                 percent={pct}
                 tone={STATUS_TONE[group.status] ?? "accent"}
+                markerPercent={markerPercent}
                 label={`${group.label}: ${pct}% of budget used, ${group.status}`}
               />
               <div className="mt-2 flex justify-between gap-3 text-sm">

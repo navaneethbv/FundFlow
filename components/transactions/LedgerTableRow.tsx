@@ -215,7 +215,7 @@ export default function LedgerTableRow({
         data-ledger-row-id={row.id}
         tabIndex={keyboardEnabled ? 0 : undefined}
         aria-label={`Transaction ${merchant}`}
-        className={`border-b border-panel-border last:border-0 hover:bg-panel-hover${
+        className={`border-b border-panel-border last:border-0 hover:bg-panel-hover focus-visible:outline-2 focus-visible:outline-accent${
           zebraBand % 2 === 1 ? " bg-panel-2" : ""
         }`}
       >
@@ -255,7 +255,7 @@ export default function LedgerTableRow({
           </td>
         )}
         {visibleColumns.has("account") && (
-          <td className="hidden px-4 py-3 align-top text-muted md:table-cell">
+          <td className="hidden px-4 py-3 align-top text-muted sm:table-cell">
             {row.accountLabel || "-"}
           </td>
         )}

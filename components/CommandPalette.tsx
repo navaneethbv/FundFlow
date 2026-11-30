@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "@/components/ui/icons";
 import { OPEN_COMMAND_PALETTE_EVENT } from "@/components/shell/command-palette-events";
 import { useDialogFocus } from "@/lib/use-dialog-focus";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 /**
  * Command palette (8.3): Cmd+K / Ctrl+K jump-to-anywhere. The command list is
@@ -80,6 +81,7 @@ export default function CommandPalette({ items }: Readonly<{ items: Command[] }>
   }, []);
 
   const handleDialogKeyDown = useDialogFocus(dialogRef, open, close);
+  useBodyScrollLock(open);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();

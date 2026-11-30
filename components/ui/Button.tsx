@@ -6,7 +6,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 const base =
   // 44px stays the touch target; a mouse or trackpad gets the denser 36px
   // control the reference design uses (docs/MONARCH_LOOK.md, "Buttons").
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-field font-medium transition-all duration-150 focus-visible:outline-2 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 pointer-fine:min-h-9";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-field font-medium transition-colors duration-150 focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-50 pointer-fine:min-h-9";
 
 const variants: Record<ButtonVariant, string> = {
   primary:

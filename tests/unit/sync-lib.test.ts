@@ -550,9 +550,10 @@ describe("lib/sync", () => {
     });
 
     it.each([
-      [undefined, false],
+      ["-transactionTimes", false],
+      [undefined, true],
       ["transactionTimes", true],
-    ])("writes Plaid times only when the flag is %s", async (flags, writesTimes) => {
+    ])("writes Plaid times according to flag %s", async (flags, writesTimes) => {
       vi.stubEnv("FUNDFLOW_FEATURE_FLAGS", flags ?? "");
       mockTransactionsSync.mockResolvedValueOnce({
         data: {

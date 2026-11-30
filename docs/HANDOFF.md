@@ -1,3 +1,29 @@
+## 2026-11-30 — UI audit fixes, quick wins, and release-candidate flags
+
+Branch `ui/audit-fixes-and-quick-wins` (based on `main` `c507850f`) resolves
+the UI, layout, accessibility, and shell audit findings across the app:
+- Fixed the desktop modal drawer shift (`globals.css`), the 375px `RecurringCalendar`
+  `sr-only` overflow root cause, `AccountPreferences` visual reorder/refresh,
+  filtered-to-empty Accounts state, Transactions checkbox column alignment,
+  `DayHeaderRow` `colSpan`, `TableToolbar` empty bulk-edit box, `TransactionSortMenu`
+  mobile positioning, `Modal` focus-trap backdrop `tabIndex`, `Disclosure` 44px touch
+  targets, `UndoToast` timer race, `AppSidebar` skeleton Supabase queries,
+  `RecentActivity` clickable rows, `RecurringWidget` duplicate empty CTA, and
+  Forecasting `earmarkedCapital` privacy-blur hooks.
+- Added Notifications "Mark all read", API token copy/loading/scopes, Saved Reports
+  two-step delete confirmation, expanded `⌘K` Command Palette with all Settings
+  sections, inline Forgot Password on `/login`, in-app "Ask your money" modal wired
+  to `/api/ai/ask`, Monarch quiet motion + `BudgetWidget` current-month pace tick,
+  and route-level `error.tsx` boundaries across all 12 remaining primary routes.
+- Enabled 10 ready release-candidate flags (`transactionTimes`,
+  `ledgerKeyboardNavigation`, `ownerAttributionDots`, `onboardingTour`,
+  `releaseHighlights`, `cashFlowWaterfall`, `goalVisuals`, `budgetDailyAllowance`,
+  `budgetOverAllocation`, `planningCalculators`).
+- `npx npm-check-updates` reported only `nodemailer` patch (`10.6.1 -> 10.6.2`) and
+  the 4 deferred majors (`@types/node` 26, `eslint` 10, `plaid` 52, `typescript` 7).
+- Verification: `tsc --noEmit`, `npm run lint`, `node scripts/validate_palette.js`,
+  `npm run build` (Next.js 16.4.6 Turbopack), and full unit suite passed.
+
 ## 2026-11-17 — continued browser acceptance testing
 
 See the latest section of `MONARCH_PARITY.md`: synthetic drawer failure/retry and

@@ -47,7 +47,7 @@ export default function UserMenu({
         onClick={toggle}
         aria-expanded={open}
         aria-label={`Account menu for ${displayName}`}
-        className="flex w-full items-center gap-2 rounded-field p-2 text-left text-muted hover:text-foreground transition-colors duration-150 hover:bg-panel-hover focus-visible:outline-2 group-data-[collapsed=true]/sidebar:justify-center group-data-[collapsed=true]/sidebar:p-0"
+        className="flex min-h-9 w-full items-center gap-2 rounded-field p-2 text-left text-muted hover:text-foreground transition-colors duration-150 hover:bg-panel-hover focus-visible:outline-2 md:justify-center md:p-0 lg:justify-start lg:p-2 group-data-[collapsed=true]/sidebar:justify-center group-data-[collapsed=true]/sidebar:p-0"
       >
         <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-soft text-xs font-semibold text-accent">
           {avatarUrl ? (

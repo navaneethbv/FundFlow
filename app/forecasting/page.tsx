@@ -126,7 +126,7 @@ export default async function ForecastingPage({ searchParams }: Readonly<PagePro
           {earmarkedCapital.total > 0 && (
             <p className="mt-2 text-sm text-muted">
               Earmarked for funded goals: <span className="money font-semibold text-foreground">-{formatCurrency(earmarkedCapital.total)}</span>{" "}
-              ({formatCurrency(earmarkedCapital.emergency)} emergency, {formatCurrency(earmarkedCapital.sinking)} sinking-style) · FIRE capital: <span className="money font-semibold text-foreground">{formatCurrency(fireCapital)}</span>
+              (<span className="money">{formatCurrency(earmarkedCapital.emergency)}</span> emergency, <span className="money">{formatCurrency(earmarkedCapital.sinking)}</span> sinking-style) · FIRE capital: <span className="money font-semibold text-foreground">{formatCurrency(fireCapital)}</span>
             </p>
           )}
           {startingPointNotes.length > 0 && (

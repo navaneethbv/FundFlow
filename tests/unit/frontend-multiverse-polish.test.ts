@@ -64,7 +64,7 @@ describe("Frontend Multiverse Polish: Tabs ARIA & Micro-physics", () => {
     expect(customHtml).toContain('<nav aria-label="Report categories"');
   });
 
-  it("sets aria-current='page' on active tab and provides active:scale physics", () => {
+  it("sets aria-current='page' on active tab and uses quiet color transitions without scale bounce", () => {
     const html = renderToStaticMarkup(
       createElement(Tabs, {
         items: [
@@ -74,12 +74,13 @@ describe("Frontend Multiverse Polish: Tabs ARIA & Micro-physics", () => {
       }),
     );
     expect(html).toContain('aria-current="page"');
-    expect(html).toContain("active:scale-[0.98]");
+    expect(html).toContain("transition-colors");
+    expect(html).not.toContain("active:scale");
   });
 });
 
 describe("Frontend Multiverse Polish: DropdownButton Semantics & Motion", () => {
-  it("includes aria-haspopup on trigger and active physics", () => {
+  it("includes aria-haspopup on trigger and quiet color transitions", () => {
     const html = renderToStaticMarkup(
       createElement(DropdownButton, {
         label: "Timeframe",
@@ -87,7 +88,8 @@ describe("Frontend Multiverse Polish: DropdownButton Semantics & Motion", () => 
       }),
     );
     expect(html).toContain('aria-haspopup="true"');
-    expect(html).toContain("active:scale-[0.98]");
+    expect(html).toContain("transition-colors");
+    expect(html).not.toContain("active:scale");
   });
 
   it("renders closed trigger with haspopup semantics and no menu role", () => {
@@ -162,7 +164,7 @@ describe("Frontend Multiverse Polish: ProgressBar Shimmer", () => {
 });
 
 describe("Frontend Multiverse Polish: Interactive Primitives & Navigation", () => {
-  it("SegmentedControl includes active:scale micro-physics", () => {
+  it("SegmentedControl uses quiet color transitions without scale bounce", () => {
     const html = renderToStaticMarkup(
       createElement(SegmentedControl, {
         ariaLabel: "View Mode",
@@ -172,7 +174,8 @@ describe("Frontend Multiverse Polish: Interactive Primitives & Navigation", () =
         ],
       }),
     );
-    expect(html).toContain("active:scale-[0.98]");
+    expect(html).toContain("transition-colors");
+    expect(html).not.toContain("active:scale");
   });
 
   it("RegisterRow provides quiet hover transition and rounded-field styling", () => {

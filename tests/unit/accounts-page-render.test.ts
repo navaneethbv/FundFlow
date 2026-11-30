@@ -7,6 +7,10 @@ vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({}),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
+
 import AccountGroup from "@/components/accounts/AccountGroup";
 import AccountPreferences from "@/components/accounts/AccountPreferences";
 import AccountsFilters from "@/components/accounts/AccountsFilters";

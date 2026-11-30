@@ -92,7 +92,9 @@ export default function RecurringWidget({
     return { value: option.value, label: option.label, content: <>
       <p className="mb-3 text-xs text-muted">{option.value === "overdue" ? "Unpaid past-due occurrences." : "Next 7 days, including overdue items."}</p>
       <RecurringRows displayItems={displayItems} today={today} currency={currency} overdueOnly={option.value === "overdue"} />
-      <ButtonLink href="/recurring" variant="ghost" size="sm">Manage recurring</ButtonLink>
+      {displayItems.length > 0 && (
+        <ButtonLink href="/recurring" variant="ghost" size="sm">Manage recurring</ButtonLink>
+      )}
     </> };
   });
   return <WidgetChoice title="Recurring" label="Recurring window" error={error} options={options} />;

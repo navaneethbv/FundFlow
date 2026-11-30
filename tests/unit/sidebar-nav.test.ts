@@ -136,10 +136,10 @@ describe("Sidebar Navigation Contract", () => {
     expect(source).toContain("AskAiLowerRailLink");
   });
 
-  it("AskAiLowerRailLink checks isAskAiAvailable before rendering a link", () => {
+  it("AskAiLowerRailLink checks isAskAiAvailable before rendering the Ask AI trigger", () => {
     const source = readFileSync("components/shell/AskAiLowerRailLink.tsx", "utf8");
     expect(source).toContain("isAskAiAvailable");
-    expect(source).toContain('href="/settings?section=integrations"');
+    expect(source).toContain("AskAiButton");
   });
 
   it("AppSidebar wraps its desktop nav in SidebarShell instead of rendering <aside> directly", () => {

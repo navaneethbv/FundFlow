@@ -59,6 +59,9 @@ export default function AccountsFilters({
           {current.scope && (
             <input type="hidden" name="scope" value={current.scope} />
           )}
+          {current.summary && current.summary !== "totals" && (
+            <input type="hidden" name="summary" value={current.summary} />
+          )}
           <label className="space-y-1 text-xs font-semibold text-muted">
             Institution
             <Select name="institution" defaultValue={current.institution ?? ""}>

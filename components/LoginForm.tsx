@@ -31,6 +31,8 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mfaRequired, setMfaRequired] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetStatus, setResetStatus] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(
     CALLBACK_ERRORS[searchParams.get("error") ?? ""] ?? null,
@@ -39,7 +41,7 @@ export default function LoginForm() {
   const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [passkeyAvailability, setPasskeyAvailability] = useState({
     available: false,
-    reason: "Checking passkey availability..." as string | null,
+    reason: null as string | null,
   });
   const digitRefs = useRef<HTMLInputElement[]>([]);
 
@@ -171,6 +173,26 @@ export default function LoginForm() {
   function handleDigitKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Backspace" && !code[index] && index > 0) {
       digitRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      digitRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < 5) {
+      event.preventDefault();
+      digitRefs.current[index + 1]?.focus();
+    }
+  }
+
+  async function handleMfaCancel() {
+    setLoading(true);
+    setError(null);
+    try {
+      await supabase.auth.signOut();
+      setCode("");
+      setMfaRequired(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign out");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -181,9 +203,66 @@ export default function LoginForm() {
     digitRefs.current[Math.min(pasted.length, 5)]?.focus();
   }
 
+  async function handlePasswordReset(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const targetEmail = email.trim();
+    if (!targetEmail) return;
+    setError(null);
+    setResetStatus(null);
+    setLoading(true);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/settings?section=security")}`,
+      });
+      if (resetError) throw resetError;
+      setResetStatus("If an account exists for that email, a password reset link has been sent.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send password reset email.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
-      {!mfaRequired ? (
+      {forgotMode && !mfaRequired && (
+        <form onSubmit={handlePasswordReset} className="space-y-4">
+          <p className="text-sm text-muted">
+            Enter your account email and we&apos;ll send a link to reset your password.
+          </p>
+          <Field label="Email" htmlFor="reset-email">
+            <Input
+              id="reset-email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+          <Button type="submit" loading={loading} size="lg">
+            {loading ? "Sending..." : "Send reset link"}
+          </Button>
+          {resetStatus && (
+            <output className="block text-sm text-success">{resetStatus}</output>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setForgotMode(false);
+              setResetStatus(null);
+              setError(null);
+            }}
+          >
+            Back to sign in
+          </Button>
+        </form>
+      )}
+
+      {!forgotMode && !mfaRequired && (
         <form onSubmit={handlePasswordSubmit} className="space-y-4">
           <Field label="Email" htmlFor="login-email">
             <Input
@@ -207,6 +286,19 @@ export default function LoginForm() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </Field>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setForgotMode(true);
+                setError(null);
+                setResetStatus(null);
+              }}
+              className="min-h-9 rounded-field px-1 text-xs font-medium text-accent hover:underline focus-visible:outline-2"
+            >
+              Forgot password?
+            </button>
+          </div>
           <Button type="submit" loading={loading} size="lg" disabled={passkeyLoading}>
             {loading ? "Signing in..." : "Sign in"}
           </Button>
@@ -229,7 +321,9 @@ export default function LoginForm() {
             <p className="text-xs text-muted">{passkeyAvailability.reason}</p>
           )}
         </form>
-      ) : (
+      )}
+
+      {mfaRequired && (
         <form onSubmit={handleMfaSubmit} className="space-y-4">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent">
             <ShieldCheck aria-hidden className="h-6 w-6" />
@@ -245,6 +339,7 @@ export default function LoginForm() {
                   if (element) digitRefs.current[index] = element;
                 }}
                 aria-label={`Digit ${index + 1}`}
+                autoComplete={index === 0 ? "one-time-code" : "off"}
                 inputMode="numeric"
                 pattern="[0-9]*"
                 maxLength={1}
@@ -253,19 +348,22 @@ export default function LoginForm() {
                 onChange={(e) => handleDigitChange(index, e.target.value)}
                 onKeyDown={(e) => handleDigitKeyDown(index, e)}
                 onPaste={handleDigitPaste}
-                className="h-11 w-10 rounded-field border border-panel-border bg-panel-2 text-center text-lg font-bold text-foreground focus:border-accent focus:outline-none"
+                className="h-11 w-11 rounded-field border border-panel-border bg-panel-2 text-center text-lg font-medium text-foreground focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               />
             ))}
           </div>
           <Button type="submit" loading={loading} size="lg" disabled={loading || code.length !== 6}>
             {loading ? "Verifying..." : "Verify"}
           </Button>
+          <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={() => void handleMfaCancel()}>
+            Use another account
+          </Button>
         </form>
       )}
 
       {error && <FormMessage message={error} className="text-sm" />}
 
-      {!mfaRequired && <GoogleSignInButton returnPath={returnPath} />}
+      {!mfaRequired && <GoogleSignInButton returnPath={returnPath} showDivider={false} />}
 
       <p className="text-sm text-muted">
         No account?{" "}

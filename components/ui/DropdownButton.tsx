@@ -48,7 +48,7 @@ export default function DropdownButton({
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="true"
-        className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-field border border-panel-border bg-panel px-3 text-sm font-medium text-foreground shadow-sm transition-all duration-150 hover:bg-panel-2 active:scale-[0.98] focus-visible:outline-2 pointer-fine:min-h-9"
+        className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-field border border-panel-border bg-panel px-3 text-sm font-medium text-foreground shadow-sm transition-colors duration-150 hover:bg-panel-2 focus-visible:outline-2 pointer-fine:min-h-9"
       >
         {label}
         <ChevronDown
@@ -72,7 +72,7 @@ export default function DropdownButton({
                   href={item.href}
                   onClick={close}
                   className={cn(
-                    "flex min-h-11 items-center rounded-field px-2.5 text-sm font-medium transition-all duration-150 active:scale-[0.98]",
+                    "flex min-h-11 pointer-fine:min-h-9 items-center rounded-field px-2.5 text-sm font-medium transition-colors duration-150",
                     item.active
                       ? "bg-accent-soft text-accent"
                       : "text-foreground hover:bg-panel-hover",
@@ -88,7 +88,7 @@ export default function DropdownButton({
                     close();
                   }}
                   className={cn(
-                    "flex min-h-11 w-full items-center rounded-field px-2.5 text-left text-sm font-medium transition-all duration-150 active:scale-[0.98]",
+                    "flex min-h-11 pointer-fine:min-h-9 w-full items-center rounded-field px-2.5 text-left text-sm font-medium transition-colors duration-150",
                     item.active
                       ? "bg-accent-soft text-accent"
                       : "text-foreground hover:bg-panel-hover",

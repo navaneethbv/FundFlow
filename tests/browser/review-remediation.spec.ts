@@ -68,7 +68,7 @@ for (const width of [375, 1440]) {
       await expect(page.getByRole("button", { name: "Create token" })).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page.getByText("fft_test_fixture_only")).toBeVisible();
-      expect(submitted).toEqual({ name: "Report", code: "123456" });
+      expect(submitted).toEqual({ name: "Report", code: "123456", scopes: ["export:rows"] });
       await expect(proof).toHaveValue("");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

@@ -125,11 +125,11 @@ export default function RecurringCalendar({
 
   return (
     <div>
-      <div className="overflow-x-auto" role="grid" aria-label={`Recurring calendar for ${month}`}>
+      <div className="relative overflow-x-auto" role="grid" aria-label={`Recurring calendar for ${month}`}>
         <div className="min-w-[640px]">
           <div role="row" className="grid grid-cols-7 gap-px bg-panel-border">
             {WEEKDAYS.map((weekday) => (
-              <div role="columnheader" key={weekday} className="bg-panel px-2 py-2 text-center text-xs font-semibold text-muted">
+              <div role="columnheader" key={weekday} className="bg-panel px-2 py-2 text-center text-xs font-medium text-muted">
                 {weekday}
               </div>
             ))}
@@ -154,7 +154,7 @@ export default function RecurringCalendar({
                         handleKeyDown(cell.day, event);
                       }}
                       aria-label={`${cell.date}, ${dayOccurrences.length} occurrence${dayOccurrences.length === 1 ? "" : "s"}`}
-                      className={`block w-full rounded-field px-1 text-left text-xs font-semibold outline-none focus-visible:outline-2 ${
+                      className={`flex min-h-11 w-full items-center rounded-field px-1 text-left text-xs font-medium outline-none focus-visible:outline-2 focus-visible:outline-accent pointer-fine:min-h-6 ${
                         isToday ? "bg-accent/15 text-accent" : "text-muted"
                       }`}
                     >
@@ -164,7 +164,7 @@ export default function RecurringCalendar({
                       {dayOccurrences.slice(0, 3).map((occurrence) => (
                         <li
                           key={`${occurrence.source}-${occurrence.sourceId}`}
-                          className="truncate rounded border border-panel-border bg-panel-2 px-1 py-0.5 text-xs"
+                          className="relative truncate rounded border border-panel-border bg-panel-2 px-1 py-0.5 text-xs"
                           title={`${occurrence.merchant} · ${occurrence.status}`}
                         >
                           <span data-money className={occurrenceTone(occurrence)}>
@@ -175,6 +175,11 @@ export default function RecurringCalendar({
                           <span className="block truncate text-muted">{occurrence.merchant}</span>
                         </li>
                       ))}
+                      {dayOccurrences.length > 3 && (
+                        <li className="px-1 text-[0.7rem] font-medium text-muted">
+                          +{dayOccurrences.length - 3} more
+                        </li>
+                      )}
                     </ul>
                   </div>
                 );
@@ -184,24 +189,24 @@ export default function RecurringCalendar({
         </div>
       </div>
 
-      <h3 className="mt-6 text-sm font-semibold" id="recurring-calendar-list">
+      <h3 className="mt-6 text-sm font-medium" id="recurring-calendar-list">
         Occurrences this month
       </h3>
       <div className="mt-2 overflow-x-auto">
         <table aria-labelledby="recurring-calendar-list" className="w-full text-left text-sm">
           <thead className="text-xs text-muted">
             <tr className="border-b border-panel-border">
-              <th scope="col" className="px-3 py-2 font-semibold">Date</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Merchant</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Type</th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">Amount</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Status</th>
+              <th scope="col" className="px-3 py-2 font-medium">Date</th>
+              <th scope="col" className="px-3 py-2 font-medium">Merchant</th>
+              <th scope="col" className="px-3 py-2 font-medium">Type</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Amount</th>
+              <th scope="col" className="px-3 py-2 font-medium">Status</th>
             </tr>
           </thead>
           <tbody>
             {sorted.map((occurrence) => (
               <tr key={`${occurrence.source}-${occurrence.sourceId}`} className="border-b border-panel-border last:border-b-0">
-                <td className="px-3 py-2 tabular-nums">{occurrence.dueDate}</td>
+                <th scope="row" className="px-3 py-2 font-normal tabular-nums">{occurrence.dueDate}</th>
                 <td className="px-3 py-2">
                   {occurrence.merchant}
                   {occurrence.source === "inferred" && (

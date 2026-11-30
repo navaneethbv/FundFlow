@@ -52,7 +52,7 @@ export const FEATURE_FLAG_DEFAULTS = {
   transactionDetails: false,
   /** Keyboard movement and row actions in the transaction ledger. */
   // Rollout: keyboard-only ledger navigation and focus restoration.
-  ledgerKeyboardNavigation: false,
+  ledgerKeyboardNavigation: true,
   /** Multi-row transaction edits from the ledger toolbar. */
   // Rollout: multi-row update, cancellation and owner checks.
   bulkEdit: false,
@@ -117,7 +117,7 @@ export const FEATURE_FLAG_DEFAULTS = {
   forecastingMonteCarlo: false,
   /** Reference adoption 12.1: accessible household-owner attribution dots. */
   // Rollout: mixed-owner household rendering and accessible owner labels.
-  ownerAttributionDots: false,
+  ownerAttributionDots: true,
   /** Reference adoption 12.2: aggregate-only household reports role. */
   // Rollout: membership isolation and a discoverable report link.
   householdReportsOnly: false,
@@ -126,22 +126,22 @@ export const FEATURE_FLAG_DEFAULTS = {
   mcpEndpoint: false,
   /** Reference adoption 13.1: resumable first-run setup checklist and tour. */
   // Rollout: fresh-account tour completion and dismissal.
-  onboardingTour: false,
+  onboardingTour: true,
   /** Reference adoption 13.2: versioned in-app release highlights. */
   // Rollout: current release content and first-visit dismissal.
-  releaseHighlights: false,
+  releaseHighlights: true,
   /** Reference adoption 13.3: pointer and keyboard layout controls. */
   // Rollout: preference persistence and mobile widget order.
   dashboardWidgetLayout: false,
   /** Reference adoption 13.4: income-to-savings waterfall on Cash Flow. */
   // Rollout: chart and table parity for both positive and negative cash flow.
-  cashFlowWaterfall: false,
+  cashFlowWaterfall: true,
   /** Reference adoption 13.6: private PDF statement vault and coverage grid. */
   // Rollout: upload, signed read, and erasure from private storage.
   statementVault: false,
   /** Reference adoption 13.7: goal progress ring, status, and projection. */
   // Rollout: zero-target and completed-goal rendering.
-  goalVisuals: false,
+  goalVisuals: true,
   /**
    * Phase 11. Released: `20260730230000_advice.sql` is applied, so the page's
    * `advice_progress` and `profiles.advice_profile` reads/writes resolve.
@@ -194,7 +194,7 @@ export const FEATURE_FLAG_DEFAULTS = {
   paydaySettings: false,
   /** Reference adoption 3.3: monthly budget pace, separate from cash. */
   // Rollout: zero spend, overspend, and end-of-month states.
-  budgetDailyAllowance: false,
+  budgetDailyAllowance: true,
   /** Reference adoption 3.4: recurring bills list, calendar, and paycheck views. */
   // Rollout: all supported list and calendar views.
   billsViews: false,
@@ -239,7 +239,7 @@ export const FEATURE_FLAG_DEFAULTS = {
   budgetMoves: false,
   /** Reference adoption 7.2: warn when the budget allocates more than planned income. */
   // Rollout: annualized-income and mixed-currency fixtures.
-  budgetOverAllocation: false,
+  budgetOverAllocation: true,
   /** Reference adoption 7.3: guided first budget from trailing averages. */
   // Rollout: saved progress and cancellation.
   budgetSetupWizard: false,
@@ -260,7 +260,7 @@ export const FEATURE_FLAG_DEFAULTS = {
   privateLending: false,
   /** Reference adoption 8.4: editable rent-buy, emergency-fund, and compound tools. */
   // Rollout: projection inputs and output checks on small screens.
-  planningCalculators: false,
+  planningCalculators: true,
   /**
    * Plaid time of day on transactions. Requires
    * `20261025090000_transaction_datetime.sql`: with it on, sync writes
@@ -268,7 +268,7 @@ export const FEATURE_FLAG_DEFAULTS = {
    * on before the migration is applied would fail every sync.
    */
   // Rollout: apply the timestamp migration and verify existing rows and provider fallback.
-  transactionTimes: false,
+  transactionTimes: true,
 } as const;
 
 export type FeatureFlag = keyof typeof FEATURE_FLAG_DEFAULTS;

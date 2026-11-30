@@ -48,6 +48,7 @@ export default function SavedReportsSection({
   const [name, setName] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -205,22 +206,51 @@ export default function SavedReportsSection({
                       type="button"
                       variant="ghost"
                       size="sm"
+                      aria-label={`Rename ${report.name}`}
                       onClick={() => {
+                        setConfirmDeleteId(null);
                         setRenamingId(report.id);
                         setRenameValue(report.name);
                       }}
                     >
                       Rename
                     </Button>
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="sm"
-                      disabled={disabled}
-                      onClick={() => remove(report.id)}
-                    >
-                      Delete
-                    </Button>
+                    {confirmDeleteId === report.id ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          disabled={disabled}
+                          aria-label={`Confirm delete ${report.name}`}
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            void remove(report.id);
+                          }}
+                        >
+                          Confirm delete
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        disabled={disabled}
+                        aria-label={`Delete ${report.name}`}
+                        onClick={() => setConfirmDeleteId(report.id)}
+                      >
+                        Delete
+                      </Button>
+                    )}
                   </>
                 )}
               </li>

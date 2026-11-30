@@ -52,6 +52,7 @@ export default function DashboardWidgetGrid({
   recentTransactions,
   accountNames,
   viewerId,
+  month,
   today,
   currency = "USD",
 }: Readonly<{
@@ -65,6 +66,7 @@ export default function DashboardWidgetGrid({
   recentTransactions: ComponentProps<typeof RecentActivity>["transactions"];
   accountNames: Map<string, string>;
   viewerId?: string;
+  month?: string;
   today: string;
   currency?: string;
 }>) {
@@ -82,7 +84,12 @@ export default function DashboardWidgetGrid({
     switch (key) {
       case "budget":
         return (
-          <BudgetWidget groups={data.budgetGroups} currency={currency} />
+          <BudgetWidget
+            groups={data.budgetGroups}
+            currency={currency}
+            month={month}
+            today={today}
+          />
         );
       case "spendingCompare":
         return (
