@@ -190,11 +190,12 @@ async function updateMerchantChunks(
   chunks: string[][],
   index = 0,
 ): Promise<unknown> {
-  if (index >= chunks.length) return null;
+  const chunk = chunks.at(index);
+  if (!chunk) return null;
   const { error } = await service
     .from("transactions")
     .update({ merchant_name: newMerchant, updated_at: new Date().toISOString() })
-    .in("id", chunks[index]!)
+    .in("id", chunk)
     .eq("user_id", userId);
   if (error) return error;
   return updateMerchantChunks(service, userId, newMerchant, chunks, index + 1);
@@ -212,8 +213,9 @@ async function applyMerchantRenames(
   let appliedCount = initialAppliedCount;
 
   const runEntry = async (index: number): Promise<void> => {
-    if (index >= entries.length) return;
-    const [newMerchant, ids] = entries[index]!;
+    const entry = entries.at(index);
+    if (!entry) return;
+    const [newMerchant, ids] = entry;
     const merchantError = await updateMerchantChunks(
       service,
       userId,
