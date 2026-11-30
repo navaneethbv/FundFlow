@@ -164,7 +164,7 @@ export default function ReceiptScanSection({ enabled }: Readonly<{ enabled: bool
           </p>
         </div>
       )}
-      {status && <p role="status" className="mt-2 text-sm text-muted">{status}</p>}
+      {status && <output className="mt-2 block text-sm text-muted">{status}</output>}
     </Panel>
   );
 }

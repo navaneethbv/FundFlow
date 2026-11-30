@@ -4,14 +4,10 @@ Source status checked October 16, 2026.
 Dated deployment, migration, and verification entries below describe their recorded checkpoints; they do not verify the current production environment.
 Remaining live acceptance and feature-flag decisions stay separate from a merged implementation.
 
-## Active: Monarch workflow parity, 2026-11-17
+## Merged: Monarch workflow parity, 2026-11-17
 
-All follow-up gaps are tracked in [the parity checklist](MONARCH_PARITY.md) and
-must stay in one PR. Implementation is in progress on
-`ui/monarch-workflow-parity`, based on merged PR #242. Live comparison succeeded;
-validation of the edited application is blocked by local runtime restrictions.
-Do not mark parity complete or open a completed-work PR before the checklist and
-acceptance checks are resolved. No merge or deployment is authorized.
+[PR #243](https://github.com/navaneethbv/FundFlow/pull/243) merged the Monarch workflow parity pass and recurring query-limit fix on 2026-11-17 (following [PR #242](https://github.com/navaneethbv/FundFlow/pull/242)).
+Remaining live acceptance items are recorded in [the parity checklist](MONARCH_PARITY.md).
 
 ## Current review: repository review, 2026-11-15
 
@@ -65,10 +61,9 @@ Every new release flag remains off; enabling any of them is a separate owner dec
 Signed-in Supabase Auth, RLS, Storage, and browser acceptance remains deferred until an approved disposable `TEST_SUPABASE_URL` target exists.
 
 Follow-ups found during the merge review:
-- Unlinking a bank cascades `account_statements` rows but leaves their PDFs in the `statements` bucket.
 - A reports-only member cannot read `households`, so no in-app surface supplies the `householdId` that `/api/household/aggregates` requires.
 - The Settings token form mints only `export:rows`; MCP scopes are available only through `POST /api/tokens`.
-- `/api/mcp` aggregates do not report when the 25,000-row projection limit truncates the period.
+- *(Closed)* Unlinking a bank now removes `account_statements` PDFs from the `statements` bucket before deleting `plaid_items`, and `/api/v1/aggregates` returns `truncated` when the 25,000-row projection limit is hit.
 
 The checkpoints below are superseded history: their "draft", "unmerged", and "unapplied" statements describe state before this merge.
 

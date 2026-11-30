@@ -29,7 +29,7 @@ export default function PrivacyToggle() {
       document.documentElement.dataset.privacy = stored ? "blur" : "";
       setBlurred(stored);
     };
-    Promise.resolve().then(sync);
+    void Promise.resolve().then(sync);
     window.addEventListener(PRIVACY_CHANGE_EVENT, sync);
     return () => {
       active = false;

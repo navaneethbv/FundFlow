@@ -242,7 +242,7 @@ describe("Direct Plaid & Account Routes Unit Tests", () => {
     it("disconnects bank item successfully", async () => {
       mockGetItem.mockResolvedValue({ id: "item-1", institution_name: "Chase" });
       mockItemRemove.mockResolvedValue({ data: {} });
-      serviceClient = clientStub({ plaid_items: { error: null } });
+      serviceClient = clientStub({ accounts: { data: [], error: null }, plaid_items: { error: null } });
 
       const req = new NextRequest("http://localhost/api/plaid/disconnect", {
         method: "POST",
@@ -253,6 +253,74 @@ describe("Direct Plaid & Account Routes Unit Tests", () => {
 
       expect(res.status).toBe(200);
       expect(json).toEqual({ ok: true });
+    });
+
+    it("removes uploaded statement PDFs from storage before deleting the bank item", async () => {
+      mockGetItem.mockResolvedValue({ id: "item-1", institution_name: "Chase" });
+      mockItemRemove.mockResolvedValue({ data: {} });
+      const removeStatements = vi.fn().mockResolvedValue({ error: null });
+      const base = clientStub({
+        accounts: { data: [{ id: "acc-1" }, { id: "acc-2" }], error: null },
+        account_statements: {
+          data: [
+            { storage_path: "user-1/acc-1/2026-10.pdf" },
+            { storage_path: "user-1/acc-2/2026-11.pdf" },
+          ],
+          error: null,
+        },
+        plaid_items: { error: null },
+      });
+      serviceClient = {
+        ...base,
+        storage: { from: vi.fn().mockReturnValue({ remove: removeStatements }) },
+      };
+
+      const req = new NextRequest("http://localhost/api/plaid/disconnect", {
+        method: "POST",
+        body: JSON.stringify({ item_id: "item-1" }),
+      });
+      const res = await disconnectPost(req);
+      expect(res.status).toBe(200);
+      expect(removeStatements).toHaveBeenCalledWith([
+        "user-1/acc-1/2026-10.pdf",
+        "user-1/acc-2/2026-11.pdf",
+      ]);
+    });
+
+    it("fails without deleting plaid_items if statement PDF removal fails", async () => {
+      mockGetItem.mockResolvedValue({ id: "item-1", institution_name: "Chase" });
+      mockItemRemove.mockResolvedValue({ data: {} });
+      const deleteSpy = vi.fn();
+      const base = clientStub({
+        accounts: { data: [{ id: "acc-1" }], error: null },
+        account_statements: {
+          data: [{ storage_path: "user-1/acc-1/2026-10.pdf" }],
+          error: null,
+        },
+        plaid_items: { error: null },
+      });
+      serviceClient = {
+        ...base,
+        from: vi.fn((table: string) => {
+          if (table === "plaid_items") {
+            deleteSpy();
+          }
+          return base.from(table);
+        }),
+        storage: {
+          from: vi.fn().mockReturnValue({
+            remove: vi.fn().mockResolvedValue({ error: { message: "storage unavailable" } }),
+          }),
+        },
+      };
+
+      const req = new NextRequest("http://localhost/api/plaid/disconnect", {
+        method: "POST",
+        body: JSON.stringify({ item_id: "item-1" }),
+      });
+      const res = await disconnectPost(req);
+      expect(res.status).toBe(500);
+      expect(deleteSpy).not.toHaveBeenCalled();
     });
   });
 

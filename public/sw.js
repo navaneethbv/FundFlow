@@ -1,4 +1,13 @@
 const CACHE_NAME = "fundflow-offline-v1";
+const MAX_CACHE_ENTRIES = 120;
+
+async function trimCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length <= MAX_CACHE_ENTRIES) return;
+  await Promise.all(
+    keys.slice(0, keys.length - MAX_CACHE_ENTRIES).map((key) => cache.delete(key)),
+  );
+}
 
 // Nothing is precached. `CACHE_NAME` is a constant, so the activate handler's
 // cleanup below (which only deletes caches whose name differs) never fires for
@@ -47,7 +56,11 @@ self.addEventListener("fetch", (event) => {
         // pin the failure for a URL that a later deploy may serve correctly.
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) =>
+              cache.put(event.request, copy).then(() => trimCache(cache)),
+            ),
+          );
         }
         return response;
       })
