@@ -58,7 +58,9 @@ export default function AskAiButton() {
       <button
         type="button"
         title="Ask your money"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+        }}
         className="inline-flex h-9 w-full items-center justify-center gap-3 rounded-field px-0 text-base font-medium text-accent transition-colors duration-150 hover:bg-panel-hover focus-visible:outline-2 lg:justify-start lg:px-3 group-data-[collapsed=true]/sidebar:justify-center group-data-[collapsed=true]/sidebar:px-0"
       >
         <Sparkles aria-hidden className="h-4 w-4 shrink-0" />
@@ -69,7 +71,9 @@ export default function AskAiButton() {
 
       <Modal
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+        }}
         titleId="ask-ai-modal-title"
         placement="sheet"
         className="max-w-lg"
@@ -86,7 +90,9 @@ export default function AskAiButton() {
           <button
             type="button"
             aria-label="Close Ask your money"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+            }}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-panel-hover hover:text-foreground focus-visible:outline-2"
           >
             <X aria-hidden className="h-4 w-4" />
@@ -104,7 +110,9 @@ export default function AskAiButton() {
             required
             placeholder="e.g. How much did I spend on groceries last month?"
             value={question}
-            onChange={(event) => setQuestion(event.target.value)}
+            onChange={(event) => {
+              setQuestion(event.target.value);
+            }}
             className="w-full rounded-field border border-panel-border bg-panel p-3 text-sm text-foreground placeholder:text-muted focus:border-accent focus-visible:outline-2"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -150,7 +158,9 @@ export default function AskAiButton() {
           Manage AI consent in{" "}
           <Link
             href="/settings?section=integrations"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+            }}
             className="font-medium text-accent hover:underline"
           >
             Settings → Integrations
