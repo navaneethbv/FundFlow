@@ -37,7 +37,7 @@ export default function SegmentedControl({
             // padding brought the *group* to 44px, but each individual segment
             // — the actual tap target — stayed 36px on all six surfaces that
             // use this control.
-            "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-2 pointer-fine:min-h-9",
+            "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 pointer-fine:min-h-9",
             item.active
               ? "bg-panel-2 text-foreground"
               : "text-muted hover:text-foreground",

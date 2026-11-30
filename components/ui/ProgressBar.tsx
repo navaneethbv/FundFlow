@@ -26,6 +26,7 @@ export default function ProgressBar({
   label,
   ariaLabel,
   shimmer = false,
+  markerPercent,
   className,
 }: Readonly<{
   /** 0-100; clamped to that range. */
@@ -38,9 +39,15 @@ export default function ProgressBar({
   ariaLabel?: string;
   /** Optional animated shimmer highlight */
   shimmer?: boolean;
+  /** Optional 0-100 position for a vertical pace/today tick across the bar. */
+  markerPercent?: number | null;
   className?: string;
 }>) {
   const clamped = Math.max(0, Math.min(100, percent));
+  const clampedMarker =
+    typeof markerPercent === "number" && Number.isFinite(markerPercent)
+      ? Math.max(0, Math.min(100, markerPercent))
+      : null;
   const a11yProps = label
     ? { role: "img" as const, "aria-label": label }
     : {
@@ -54,26 +61,36 @@ export default function ProgressBar({
   return (
     <div
       className={cn(
-        "relative w-full overflow-hidden rounded-full bg-panel-2",
+        "relative w-full rounded-full bg-panel-2",
         size === "sm" ? "h-1.5" : "h-2",
         className,
       )}
       {...a11yProps}
     >
-      <div
-        className={cn(
-          "relative h-full overflow-hidden rounded-full transition-[width] duration-300",
-          TONE_CLASSES[tone],
-        )}
-        style={{ width: `${clamped}%` }}
-      >
-        {shimmer && (
-          <div
-            aria-hidden
-            className="animate-shimmer absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-          />
-        )}
+      <div className="h-full w-full overflow-hidden rounded-full">
+        <div
+          className={cn(
+            "relative h-full overflow-hidden rounded-full transition-[width] duration-300",
+            TONE_CLASSES[tone],
+          )}
+          style={{ width: `${clamped}%` }}
+        >
+          {shimmer && (
+            <div
+              aria-hidden
+              className="animate-shimmer absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+            />
+          )}
+        </div>
       </div>
+      {clampedMarker !== null && (
+        <span
+          aria-hidden
+          data-progress-marker
+          className="pointer-events-none absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-1 ring-panel"
+          style={{ left: `${clampedMarker}%` }}
+        />
+      )}
     </div>
   );
 }

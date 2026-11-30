@@ -104,6 +104,7 @@ export default async function OverviewView({
         recentTransactions={recent}
         accountNames={accountNames}
         viewerId={userId}
+        month={month}
         today={today}
       />
     </>

@@ -25,7 +25,7 @@ export default function Tabs({
             // `min-h-11` (44px) to match Button/Input/SegmentedControl. Padding
             // plus the 2px underline only reached 42px, so every tab in the app
             // was two pixels under the touch-target bar.
-            "inline-flex min-h-11 items-center whitespace-nowrap border-b-2 text-base font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-2 pointer-fine:min-h-8",
+            "inline-flex min-h-11 items-center whitespace-nowrap border-b-2 text-base font-medium transition-colors duration-150 focus-visible:outline-2 pointer-fine:min-h-8",
             item.active
               ? "border-accent-strong text-accent"
               : "border-transparent text-muted hover:text-foreground",

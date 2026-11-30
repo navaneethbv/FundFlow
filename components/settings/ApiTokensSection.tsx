@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
 import FormMessage from "@/components/ui/FormMessage";
 import Input from "@/components/ui/Input";
 import Panel from "@/components/ui/Panel";
+
+const SCOPE_OPTIONS = [
+  { id: "export:rows", label: "Export rows (CSV / JSON / QIF)" },
+  { id: "mcp:aggregates", label: "MCP aggregates (read-only)" },
+  { id: "mcp:export-rows", label: "MCP export rows (read-only)" },
+] as const;
 
 interface TokenRow {
   id: string;
@@ -13,6 +20,7 @@ interface TokenRow {
   created_at: string;
   expires_at: string;
   last_used_at: string | null;
+  scopes?: string[] | null;
 }
 
 /**
@@ -27,14 +35,27 @@ export default function ApiTokensSection({
   const [tokens, setTokens] = useState(initialTokens);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [scopes, setScopes] = useState<string[]>(["export:rows"]);
   const [minted, setMinted] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [minting, setMinting] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  function toggleScope(scopeId: string) {
+    setScopes((current) =>
+      current.includes(scopeId)
+        ? current.filter((item) => item !== scopeId)
+        : [...current, scopeId],
+    );
+  }
+
   async function mint(e: React.SyntheticEvent) {
     e.preventDefault();
+    if (scopes.length === 0) {
+      setError("Select at least one token scope.");
+      return;
+    }
     setError(null);
     setMinted(null);
     setCopied(false);
@@ -43,7 +64,7 @@ export default function ApiTokensSection({
       const response = await fetch("/api/tokens", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), code }),
+        body: JSON.stringify({ name: name.trim(), code, scopes }),
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -112,6 +133,15 @@ export default function ApiTokensSection({
                     ? ` · last used ${token.last_used_at.slice(0, 10)}`
                     : " · never used"}
                 </span>
+                {token.scopes && token.scopes.length > 0 && (
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {token.scopes.map((scope) => (
+                      <Badge key={scope} tone="neutral">
+                        {scope}
+                      </Badge>
+                    ))}
+                  </span>
+                )}
               </span>
               <Button
                 onClick={() => void revoke(token.id)}
@@ -127,22 +157,40 @@ export default function ApiTokensSection({
         </ul>
       )}
 
-      <form onSubmit={mint} className="flex flex-wrap items-end gap-2">
-        <Field label="Token name" htmlFor="api-token-name">
-          <Input
-            id="api-token-name"
-            placeholder="spreadsheet-sync"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-        </Field>
-        <Field label="Authenticator code, or password if MFA is off" htmlFor="api-token-proof">
-          <Input id="api-token-proof" type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} required />
-        </Field>
-        <Button type="submit" size="md" loading={minting} disabled={minting}>
-          Create token
-        </Button>
+      <form onSubmit={mint} className="space-y-3">
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Token name" htmlFor="api-token-name">
+            <Input
+              id="api-token-name"
+              placeholder="spreadsheet-sync"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Authenticator code, or password if MFA is off" htmlFor="api-token-proof">
+            <Input id="api-token-proof" type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} required />
+          </Field>
+          <Button type="submit" size="md" loading={minting} disabled={minting}>
+            Create token
+          </Button>
+        </div>
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs font-medium text-muted">Scopes</legend>
+          <div className="flex flex-wrap gap-3">
+            {SCOPE_OPTIONS.map((option) => (
+              <label key={option.id} className="inline-flex min-h-9 items-center gap-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={scopes.includes(option.id)}
+                  onChange={() => toggleScope(option.id)}
+                  className="h-4 w-4"
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </form>
 
       {minted && (

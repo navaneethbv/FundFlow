@@ -9,15 +9,20 @@ vi.mock("@/lib/supabase/client", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 import Modal from "@/components/ui/Modal";
 import Disclosure from "@/components/ui/Disclosure";
 import RecentActivity from "@/components/dashboard/RecentActivity";
 import RecurringWidget from "@/components/dashboard/widgets/RecurringWidget";
+import BudgetWidget from "@/components/dashboard/widgets/BudgetWidget";
 import RecurringCalendar from "@/components/recurring/RecurringCalendar";
 import NotificationFeed from "@/components/notifications/NotificationFeed";
 import AccountPreferences from "@/components/accounts/AccountPreferences";
+import ApiTokensSection from "@/components/settings/ApiTokensSection";
+import AskAiButton from "@/components/shell/AskAiButton";
+import LoginForm from "@/components/LoginForm";
 
 describe("UI audit fixes", () => {
   it("does not shift main content when the modal transaction detail drawer opens", () => {
@@ -141,5 +146,67 @@ describe("UI audit fixes", () => {
       }),
     );
     expect(html.indexOf("Beta")).toBeLessThan(html.indexOf("Alpha"));
+  });
+
+  it("renders today pace marker on BudgetWidget only for the current month", () => {
+    const group = {
+      key: "fixed" as const,
+      label: "Fixed",
+      monthlyLimit: 1000,
+      spent: 500,
+      remaining: 500,
+      status: "on-track" as const,
+    };
+    const currentHtml = renderToStaticMarkup(
+      createElement(BudgetWidget, {
+        groups: [group],
+        currency: "USD",
+        month: "2026-11",
+        today: "2026-11-15",
+      }),
+    );
+    expect(currentHtml).toContain("data-progress-marker");
+    expect(currentHtml).toContain("left:50%");
+
+    const pastHtml = renderToStaticMarkup(
+      createElement(BudgetWidget, {
+        groups: [group],
+        currency: "USD",
+        month: "2026-10",
+        today: "2026-11-15",
+      }),
+    );
+    expect(pastHtml).not.toContain("data-progress-marker");
+  });
+
+  it("renders scope checkboxes and token scope badges in ApiTokensSection", () => {
+    const html = renderToStaticMarkup(
+      createElement(ApiTokensSection, {
+        initialTokens: [
+          {
+            id: "tok-1",
+            name: "cli",
+            created_at: "2026-11-01T00:00:00Z",
+            expires_at: "2027-01-30T00:00:00Z",
+            last_used_at: null,
+            scopes: ["export:rows", "mcp:aggregates"],
+          },
+        ],
+      }),
+    );
+    expect(html).toContain("export:rows");
+    expect(html).toContain("mcp:aggregates");
+    expect(html).toContain("Scopes");
+  });
+
+  it("renders AskAiButton as an interactive modal trigger", () => {
+    const html = renderToStaticMarkup(createElement(AskAiButton));
+    expect(html).toContain("<button");
+    expect(html).toContain("Ask your money");
+  });
+
+  it("renders Forgot password? trigger on LoginForm", () => {
+    const html = renderToStaticMarkup(createElement(LoginForm));
+    expect(html).toContain("Forgot password?");
   });
 });

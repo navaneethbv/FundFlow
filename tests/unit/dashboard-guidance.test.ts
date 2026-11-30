@@ -82,7 +82,7 @@ const dashboard = (
   });
 afterEach(() => vi.unstubAllEnvs());
 it("keeps new guidance fields and database reads absent with flags off", async () => {
-  vi.stubEnv("FUNDFLOW_FEATURE_FLAGS", "");
+  vi.stubEnv("FUNDFLOW_FEATURE_FLAGS", "-paydaySettings,-budgetDailyAllowance");
   const db = database();
   const data = await dashboard(db);
   expect(data.insights).not.toHaveProperty("confirmedPayday");

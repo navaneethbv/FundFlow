@@ -31,6 +31,8 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mfaRequired, setMfaRequired] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetStatus, setResetStatus] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(
     CALLBACK_ERRORS[searchParams.get("error") ?? ""] ?? null,
@@ -39,7 +41,7 @@ export default function LoginForm() {
   const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [passkeyAvailability, setPasskeyAvailability] = useState({
     available: false,
-    reason: "Checking passkey availability..." as string | null,
+    reason: null as string | null,
   });
   const digitRefs = useRef<HTMLInputElement[]>([]);
 
@@ -201,9 +203,66 @@ export default function LoginForm() {
     digitRefs.current[Math.min(pasted.length, 5)]?.focus();
   }
 
+  async function handlePasswordReset(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const targetEmail = email.trim();
+    if (!targetEmail) return;
+    setError(null);
+    setResetStatus(null);
+    setLoading(true);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/settings?section=security")}`,
+      });
+      if (resetError) throw resetError;
+      setResetStatus("If an account exists for that email, a password reset link has been sent.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send password reset email.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
-      {!mfaRequired ? (
+      {forgotMode && !mfaRequired ? (
+        <form onSubmit={handlePasswordReset} className="space-y-4">
+          <p className="text-sm text-muted">
+            Enter your account email and we&apos;ll send a link to reset your password.
+          </p>
+          <Field label="Email" htmlFor="reset-email">
+            <Input
+              id="reset-email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+          <Button type="submit" loading={loading} size="lg">
+            {loading ? "Sending..." : "Send reset link"}
+          </Button>
+          {resetStatus && (
+            <p role="status" className="text-sm text-success">
+              {resetStatus}
+            </p>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setForgotMode(false);
+              setResetStatus(null);
+              setError(null);
+            }}
+          >
+            Back to sign in
+          </Button>
+        </form>
+      ) : !mfaRequired ? (
         <form onSubmit={handlePasswordSubmit} className="space-y-4">
           <Field label="Email" htmlFor="login-email">
             <Input
@@ -227,6 +286,19 @@ export default function LoginForm() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </Field>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setForgotMode(true);
+                setError(null);
+                setResetStatus(null);
+              }}
+              className="min-h-9 rounded-field px-1 text-xs font-medium text-accent hover:underline focus-visible:outline-2"
+            >
+              Forgot password?
+            </button>
+          </div>
           <Button type="submit" loading={loading} size="lg" disabled={passkeyLoading}>
             {loading ? "Signing in..." : "Sign in"}
           </Button>
