@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Panel from "@/components/ui/Panel";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { formatCurrency } from "@/lib/format";
@@ -199,12 +198,13 @@ export default function SummaryPanel({
         })}
       </div>
 
-      <Link
+      <a
         href={exportHref}
-        className="mt-4 flex min-h-11 items-center justify-center text-sm font-semibold text-accent hover:underline"
+        download
+        className="mt-4 flex min-h-11 items-center justify-center text-sm font-medium text-accent hover:underline focus-visible:outline-2"
       >
         Download CSV
-      </Link>
+      </a>
     </Panel>
   );
 }

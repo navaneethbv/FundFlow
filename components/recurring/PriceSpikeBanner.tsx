@@ -184,7 +184,7 @@ export default function PriceSpikeBanner({
                   dismiss([alert.id]);
                 }}
                 aria-label={`Dismiss alert for ${alert.merchantName}`}
-                className="text-muted hover:text-foreground text-sm"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-field text-sm text-muted hover:bg-panel-hover hover:text-foreground focus-visible:outline-2 pointer-fine:min-h-8 pointer-fine:min-w-8"
               >
                 ×
               </button>

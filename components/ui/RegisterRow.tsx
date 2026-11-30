@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MerchantAvatar } from "@/components/ui/Avatar";
 import { merchantLogoDataUri } from "@/lib/merchant-logos";
 import { formatCurrency, roundsToZero } from "@/lib/format";
@@ -31,6 +32,7 @@ export default function RegisterRow({
   currency = "USD",
   trailing,
   logoUrl,
+  href,
 }: Readonly<{
   index: number;
   merchant: string;
@@ -41,15 +43,12 @@ export default function RegisterRow({
   trailing?: ReactNode;
   /** Explicit avatar image; defaults to the curated merchant-logo lookup. */
   logoUrl?: string | null;
+  /** Optional destination URL; wraps the row in an accessible link. */
+  href?: string;
 }>) {
   const inflow = amount > 0 && !roundsToZero(amount);
-  return (
-    <li
-      className={cn(
-        "flex items-center gap-3 rounded-field p-2 transition-colors duration-150 hover:bg-panel-hover",
-        index % 2 === 1 && "bg-panel-2",
-      )}
-    >
+  const content = (
+    <>
       <MerchantAvatar
         name={merchant}
         logoUrl={logoUrl ?? merchantLogoDataUri(merchant)}
@@ -76,6 +75,30 @@ export default function RegisterRow({
         <span className="block text-xs text-muted tabular-nums">{formatDate(date)}</span>
       </span>
       {trailing}
+    </>
+  );
+
+  if (href) {
+    return (
+      <li className={cn("rounded-field", index % 2 === 1 && "bg-panel-2")}>
+        <Link
+          href={href}
+          className="flex items-center gap-3 rounded-field p-2 transition-colors duration-150 hover:bg-panel-hover focus-visible:outline-2"
+        >
+          {content}
+        </Link>
+      </li>
+    );
+  }
+
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-3 rounded-field p-2 transition-colors duration-150",
+        index % 2 === 1 && "bg-panel-2",
+      )}
+    >
+      {content}
     </li>
   );
 }

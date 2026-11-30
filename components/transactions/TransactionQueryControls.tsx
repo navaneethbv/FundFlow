@@ -291,7 +291,7 @@ export default function TransactionQueryControls({
           }}
         >
           <div className="relative flex-1">
-            <Search aria-hidden className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted" />
+            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               type="search"
               aria-label="Search transactions"
@@ -453,7 +453,7 @@ export default function TransactionQueryControls({
               onClick={() => removeChip(chip.key)}
               className="inline-flex min-h-11 max-w-full items-center gap-1.5 break-words rounded-field border border-panel-border bg-panel-2 px-3 text-xs font-medium text-foreground hover:border-accent/40 focus-visible:outline-2 disabled:opacity-50"
             >
-              <span className="min-w-0 break-all">{chip.label}</span>
+              <span className="min-w-0 break-words">{chip.label}</span>
               <X aria-hidden className="h-3.5 w-3.5" />
             </button>
           ))}

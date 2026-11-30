@@ -42,8 +42,8 @@ export default function InsightsFeed({
       if (!response.ok)
         throw new Error("Could not update this insight. Try again.");
       const result = await response.json();
-      filter.current?.focus();
       setOverrides((current) => ({ ...current, [id]: result.read_at }));
+      if (rows.length <= 1) filter.current?.focus();
       setStatus(
         action === "acknowledge"
           ? "Insight acknowledged. Find it under Acknowledged to restore it."
@@ -65,7 +65,7 @@ export default function InsightsFeed({
           ref={filter}
           value={view}
           onChange={(event) => setView(event.target.value)}
-          className="rounded-field border border-panel-border bg-panel p-2"
+          className="min-h-11 pointer-fine:min-h-9 rounded-field border border-panel-border bg-panel px-3 py-2 text-sm focus-visible:outline-2"
         >
           <option value="active">Active</option>
           <option value="acknowledged">Acknowledged</option>
@@ -85,7 +85,7 @@ export default function InsightsFeed({
               <h3 className="font-semibold" data-money>
                 {row.title}
               </h3>
-              <Badge tone={row.severity === "info" ? "neutral" : row.severity}>
+              <Badge tone={row.read_at || row.severity === "info" ? "neutral" : row.severity}>
                 {row.read_at ? "Acknowledged" : row.severity}
               </Badge>
             </div>

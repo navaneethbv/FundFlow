@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 
 export default function UndoToast({
@@ -15,19 +15,26 @@ export default function UndoToast({
   const [visible, setVisible] = useState(true);
   const [working, setWorking] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => setVisible(false), duration);
-    return () => window.clearTimeout(timeout);
+    timerRef.current = window.setTimeout(() => setVisible(false), duration);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
   }, [duration]);
 
   if (!visible) return null;
   async function undo() {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
     setWorking(true);
     try {
       await onUndo();
       setStatus("Undone");
-      window.setTimeout(() => setVisible(false), 1000);
+      timerRef.current = window.setTimeout(() => setVisible(false), 1000);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "This transaction changed; undo was not applied.");
     } finally {

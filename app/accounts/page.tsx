@@ -456,14 +456,23 @@ export default async function AccountsPage({
           </AccountsFilters>
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
             <div className="min-w-0 space-y-4">
-              {(Object.keys(view.groups) as AccountGroupKey[]).map((key) => (
-                <AccountGroup
-                  key={key}
-                  groupKey={key}
-                  group={view.groups[key]}
-                  viewerId={user.id}
+              {(Object.keys(view.groups) as AccountGroupKey[]).every((key) => view.groups[key].rows.length === 0) ? (
+                <EmptyState
+                  icon={<Landmark className="h-5 w-5" />}
+                  title="No matching accounts"
+                  description="No accounts match the current filters. Try adjusting or clearing your filters."
+                  action={<ButtonLink href="/accounts" variant="secondary">Clear filters</ButtonLink>}
                 />
-              ))}
+              ) : (
+                (Object.keys(view.groups) as AccountGroupKey[]).map((key) => (
+                  <AccountGroup
+                    key={key}
+                    groupKey={key}
+                    group={view.groups[key]}
+                    viewerId={user.id}
+                  />
+                ))
+              )}
             </div>
             <div className="lg:sticky lg:top-5">
               <SummaryPanel

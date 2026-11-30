@@ -32,30 +32,34 @@ export default function RecentActivity({
 
   return (
     <ul className="divide-y divide-panel-border">
-      {transactions.map((transaction, index) => (
-        <RegisterRow
-          key={transaction.id}
-          index={index}
-          merchant={transaction.merchant_name ?? transaction.name ?? "Unknown"}
-          date={transaction.date}
-          amount={-transaction.amount}
-          currency={transaction.iso_currency_code ?? "USD"}
-          meta={
-            <>
-              {transaction.pfc_primary ? (
-                <CategoryChip label={titleCase(transaction.pfc_primary)} />
-              ) : (
-                <span>Uncategorized</span>
-              )}
-              {isFeatureEnabled("ownerAttributionDots") && <OwnerDot ownerId={transaction.user_id} viewerId={viewerId} />}
-              <span className="truncate">
-                · {accountNames.get(transaction.account_id) ?? "Account"}
-              </span>
-            </>
-          }
-          trailing={<ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted" />}
-        />
-      ))}
+      {transactions.map((transaction, index) => {
+        const merchant = transaction.merchant_name ?? transaction.name ?? "Unknown";
+        return (
+          <RegisterRow
+            key={transaction.id}
+            index={index}
+            merchant={merchant}
+            href={`/transactions?q=${encodeURIComponent(merchant)}`}
+            date={transaction.date}
+            amount={-transaction.amount}
+            currency={transaction.iso_currency_code ?? "USD"}
+            meta={
+              <>
+                {transaction.pfc_primary ? (
+                  <CategoryChip label={titleCase(transaction.pfc_primary)} />
+                ) : (
+                  <span>Uncategorized</span>
+                )}
+                {isFeatureEnabled("ownerAttributionDots") && <OwnerDot ownerId={transaction.user_id} viewerId={viewerId} />}
+                <span className="truncate">
+                  · {accountNames.get(transaction.account_id) ?? "Account"}
+                </span>
+              </>
+            }
+            trailing={<ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted" />}
+          />
+        );
+      })}
     </ul>
   );
 }

@@ -11,7 +11,10 @@ import { buttonVariants } from "@/components/ui/Button";
  * email-confirmation flow uses. Requires the Google provider to be enabled
  * in the Supabase dashboard (see README "Google sign-in").
  */
-export default function GoogleSignInButton({ returnPath = "/dashboard" }: Readonly<{ returnPath?: string }>) {
+export default function GoogleSignInButton({
+  returnPath = "/dashboard",
+  showDivider = true,
+}: Readonly<{ returnPath?: string; showDivider?: boolean }>) {
   const supabase = createClient();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -32,11 +35,13 @@ export default function GoogleSignInButton({ returnPath = "/dashboard" }: Readon
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-muted">
-        <span className="h-px flex-1 bg-panel-border" />
-        <span>or</span>
-        <span className="h-px flex-1 bg-panel-border" />
-      </div>
+      {showDivider && (
+        <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-muted">
+          <span className="h-px flex-1 bg-panel-border" />
+          <span>or</span>
+          <span className="h-px flex-1 bg-panel-border" />
+        </div>
+      )}
       <button
         type="button"
         onClick={signInWithGoogle}

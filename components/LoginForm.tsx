@@ -171,6 +171,26 @@ export default function LoginForm() {
   function handleDigitKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Backspace" && !code[index] && index > 0) {
       digitRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      digitRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < 5) {
+      event.preventDefault();
+      digitRefs.current[index + 1]?.focus();
+    }
+  }
+
+  async function handleMfaCancel() {
+    setLoading(true);
+    setError(null);
+    try {
+      await supabase.auth.signOut();
+      setCode("");
+      setMfaRequired(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign out");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -245,6 +265,7 @@ export default function LoginForm() {
                   if (element) digitRefs.current[index] = element;
                 }}
                 aria-label={`Digit ${index + 1}`}
+                autoComplete={index === 0 ? "one-time-code" : "off"}
                 inputMode="numeric"
                 pattern="[0-9]*"
                 maxLength={1}
@@ -253,19 +274,22 @@ export default function LoginForm() {
                 onChange={(e) => handleDigitChange(index, e.target.value)}
                 onKeyDown={(e) => handleDigitKeyDown(index, e)}
                 onPaste={handleDigitPaste}
-                className="h-11 w-10 rounded-field border border-panel-border bg-panel-2 text-center text-lg font-bold text-foreground focus:border-accent focus:outline-none"
+                className="h-11 w-11 rounded-field border border-panel-border bg-panel-2 text-center text-lg font-medium text-foreground focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               />
             ))}
           </div>
           <Button type="submit" loading={loading} size="lg" disabled={loading || code.length !== 6}>
             {loading ? "Verifying..." : "Verify"}
           </Button>
+          <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={() => void handleMfaCancel()}>
+            Use another account
+          </Button>
         </form>
       )}
 
       {error && <FormMessage message={error} className="text-sm" />}
 
-      {!mfaRequired && <GoogleSignInButton returnPath={returnPath} />}
+      {!mfaRequired && <GoogleSignInButton returnPath={returnPath} showDivider={false} />}
 
       <p className="text-sm text-muted">
         No account?{" "}

@@ -46,27 +46,20 @@ export default function Modal({
   return (
     <div
       className={cn(
-        "fixed inset-0 z-50 flex justify-center bg-black/60",
+        "fixed inset-0 z-50 flex justify-center bg-black/50",
         isSheet
           ? "items-end p-0 sm:items-center sm:p-4"
           : "items-center p-4",
       )}
     >
       {/*
-        Backdrop click-to-close as a real native <button>, not a div with a
-        click handler — keyboard-operable by default, no manual onKeyDown
-        needed. It's a sibling of <dialog>, not an ancestor, and stacks
-        beneath it (both position!=static with z-index:auto stack in DOM
-        order, and <dialog> already carries `relative` below), so it only
-        ever catches clicks that land outside the dialog box; no dialog
-        click can bubble through it. It never becomes an extra keyboard stop
-        either: useDialogFocus already intercepts every Tab/Shift+Tab at the
-        dialog's first/last control and redirects back inside, so focus can
-        never actually reach this button while the dialog is open — Escape
-        (handled there too) remains the real keyboard path to close.
+        Backdrop click-to-close as a real native <button>, kept out of the tab
+        order (`tabIndex={-1}`) so Shift+Tab from the dialog can never land on it;
+        Escape (handled by useDialogFocus) remains the keyboard path to close.
       */}
       <button
         type="button"
+        tabIndex={-1}
         aria-label="Close dialog"
         onClick={onClose}
         className="absolute inset-0 h-full w-full cursor-default border-0 bg-transparent p-0"

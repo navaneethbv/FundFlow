@@ -39,8 +39,8 @@ export default function TableToolbar({
     return cn(
       "inline-flex min-h-11 pointer-fine:min-h-9 items-center gap-1.5 whitespace-nowrap rounded-field border px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2",
       open === panel
-        ? "border-accent/40 bg-accent-soft text-accent"
-        : "border-panel-border bg-panel text-foreground shadow-sm hover:border-accent/40",
+        ? "border-panel-border bg-panel-2 text-foreground"
+        : "border-panel-border bg-panel text-foreground shadow-sm hover:bg-panel-hover",
     );
   }
 
@@ -52,18 +52,30 @@ export default function TableToolbar({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {sortMenu}
-          <button type="button" onClick={() => toggle("edit")} className={triggerClass("edit")}>
-            Edit multiple
-          </button>
+          {!bulkEditEnabled && (
+            <button
+              type="button"
+              aria-expanded={open === "edit"}
+              onClick={() => toggle("edit")}
+              className={triggerClass("edit")}
+            >
+              Edit multiple
+            </button>
+          )}
           {columnsMenu && (
-            <button type="button" onClick={() => toggle("columns")} className={triggerClass("columns")}>
+            <button
+              type="button"
+              aria-expanded={open === "columns"}
+              onClick={() => toggle("columns")}
+              className={triggerClass("columns")}
+            >
               Columns
             </button>
           )}
         </div>
       </div>
       {bulkEditBar}
-      {open === "edit" && <div className="mt-3 space-y-2">{!bulkEditEnabled && bulkTagBar}</div>}
+      {open === "edit" && !bulkEditEnabled && <div className="mt-3 space-y-2">{bulkTagBar}</div>}
       {open === "columns" && columnsMenu && <div className="mt-3">{columnsMenu}</div>}
     </div>
   );

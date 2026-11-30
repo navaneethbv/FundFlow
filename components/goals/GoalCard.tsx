@@ -58,7 +58,7 @@ export default function GoalCard({
   const target = goal.funded_amount + goal.remainingAmount;
 
   return (
-    <article className="overflow-hidden rounded-card border border-panel-border bg-panel shadow-card">
+    <article className="rounded-card bg-panel shadow-card">
       {image ? (
         <Image
           src={image}
@@ -66,17 +66,17 @@ export default function GoalCard({
           width={320}
           height={200}
           priority={priorityImage}
-          className="h-32 w-full object-cover"
+          className="h-32 w-full rounded-t-card object-cover"
         />
       ) : (
         // A goal with no template (every pay-down goal, for one) still needs a
         // card head, so the accent wash stands in for the illustration.
-        <div aria-hidden className="h-32 w-full bg-accent-soft" />
+        <div aria-hidden className="h-32 w-full rounded-t-card bg-accent-soft" />
       )}
 
       <div className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="text-base font-semibold">{goal.name}</h2>
+          <h2 className="text-base font-medium">{goal.name}</h2>
           <span className="flex items-center gap-1">
             <Badge tone={BADGE_TONE[goal.badge]}>{GOAL_BADGE_LABEL[goal.badge]}</Badge>
             {menu}
@@ -86,13 +86,13 @@ export default function GoalCard({
         {detailHref && (
           <Link
             href={detailHref}
-            className="mt-2 inline-flex min-h-11 items-center rounded-field text-sm font-semibold text-accent hover:underline focus-visible:outline-2"
+            className="mt-2 inline-flex min-h-11 items-center rounded-field text-sm font-medium text-accent hover:underline focus-visible:outline-2"
           >
             View goal details
           </Link>
         )}
 
-        <p className="mt-3 text-2xl font-semibold tabular-nums">
+        <p className="mt-3 text-2xl font-medium tabular-nums">
           <span data-money>{formatCurrency(goal.funded_amount, currency)}</span>
           <span className="text-sm font-normal text-muted">
             {" "}

@@ -158,10 +158,10 @@ export default async function AppSidebar({
       {displayPrefs && <DisplayPrefsApplier prefs={displayPrefs} />}
       <SidebarShell
         initialCollapsed={initialCollapsed}
-        utilityIcons={<SidebarUtilityIcons />}
+        utilityIcons={<SidebarUtilityIcons skeleton={skeleton} />}
         bottomBlock={
           <div className="space-y-1">
-            <AskAiLowerRailLink />
+            {!skeleton && <AskAiLowerRailLink />}
             <UserMenu displayName={displayName} email={email} avatarUrl={avatarUrl} />
           </div>
         }
