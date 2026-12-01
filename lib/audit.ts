@@ -16,6 +16,7 @@ export type AuditAction =
   | "login"
   | "logout"
   | "signup"
+  | "password_reset"
   | "mfa_enroll"
   | "mfa_unenroll"
   | "mfa_verify"

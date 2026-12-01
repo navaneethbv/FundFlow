@@ -3,10 +3,12 @@ import { NextRequest } from "next/server";
 import { GET } from "@/app/auth/callback/route";
 
 const mockExchangeCodeForSession = vi.fn();
+const mockGetClaims = vi.fn();
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: {
+      getClaims: mockGetClaims,
       exchangeCodeForSession: mockExchangeCodeForSession,
     },
   }),
@@ -45,5 +47,28 @@ describe("app/auth/callback/route GET", () => {
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("https://app.fundflow.test/dashboard");
     expect(mockExchangeCodeForSession).toHaveBeenCalledWith("good-code");
+  });
+
+  it("sends an invalid reset link back to the recovery request form", async () => {
+    mockExchangeCodeForSession.mockResolvedValueOnce({ error: new Error("invalid code") });
+    const res = await GET(new NextRequest(
+      "https://app.fundflow.test/auth/callback?code=bad-code&next=%2Freset-password",
+    ));
+    expect(res.headers.get("location")).toBe("https://app.fundflow.test/login?error=reset_link_invalid");
+  });
+
+  it.each([
+    ["recovery", "/reset-password"],
+    ["oauth", "/settings?section=security"],
+  ])("handles the old reset destination for a %s session", async (method, destination) => {
+    mockExchangeCodeForSession.mockResolvedValueOnce({ error: null });
+    mockGetClaims.mockResolvedValueOnce({
+      data: { claims: { amr: [{ method, timestamp: Math.floor(Date.now() / 1000) }] } },
+      error: null,
+    });
+    const res = await GET(new NextRequest(
+      "https://app.fundflow.test/auth/callback?code=good-code&next=%2Fsettings%3Fsection%3Dsecurity",
+    ));
+    expect(res.headers.get("location")).toBe(`https://app.fundflow.test${destination}`);
   });
 });

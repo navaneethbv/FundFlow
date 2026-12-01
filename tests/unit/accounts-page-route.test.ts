@@ -9,6 +9,7 @@ vi.mock("@/lib/feature-flags", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
@@ -23,6 +24,10 @@ vi.mock("@/components/ConnectBankButton", () => ({
 }));
 vi.mock("@/components/RefreshButton", () => ({
   default: () => createElement("button", null, "Refresh all"),
+}));
+
+vi.mock("@/components/settings/ReconnectBankButton", () => ({
+  default: ({ label = "Reconnect" }: { label?: string }) => createElement("button", null, label),
 }));
 
 let supabase = makeClient();
@@ -101,7 +106,7 @@ describe("/accounts page", () => {
     ).toBe(false);
   });
 
-  it("resolves institution metadata via the household-safe RPC and scopes the new-account check", async () => {
+  it("resolves institution metadata via the household-safe RPC and scopes connection management", async () => {
     supabase = makeClient({
       households: { data: [{ id: "household-1" }] },
       accounts: { data: [] },
@@ -126,7 +131,31 @@ describe("/accounts page", () => {
     });
 
     expect(supabase.rpc).toHaveBeenCalledWith("visible_institutions");
-    // The page must not read plaid_items owner-scoped for shared accounts.
+    // Connection actions must be restricted to the signed-in owner.
     expect(supabase.scopedToUser("plaid_items", "user-1")).toBe(true);
+  });
+
+  it("offers reconnection and removal even when a broken bank has no account rows", async () => {
+    supabase = makeClient({
+      households: { data: [] },
+      accounts: { data: [] },
+      manual_accounts: { data: [] },
+      account_balance_snapshots: { data: [] },
+      plaid_items: { data: [
+        { id: "item-1", institution_name: "Discover", status: "error" },
+        { id: "item-2", institution_name: "Fidelity", status: "disconnected" },
+        { id: "item-3", institution_name: "First Bank", status: "active", new_accounts_available: true },
+      ] },
+      profiles: { data: { dashboard_prefs: {} } },
+    });
+
+    const html = renderToStaticMarkup(await AccountsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(html).toContain("Remove connection: Discover");
+    expect(html).toContain("Remove connection: Fidelity");
+    expect(html).toContain("Lost connection. Data may be stale.");
+    expect(html).toContain(">Reconnect</button>");
+    expect(html).toContain("Review new accounts");
+    expect(html).toContain("No accounts yet");
   });
 });

@@ -4,6 +4,7 @@ import { errorResponse } from "@/lib/http";
 import { requireOwnedItem } from "@/lib/plaid-item-route";
 import { createServiceClient } from "@/lib/supabase/service";
 import { writeAudit, getClientIp } from "@/lib/audit";
+import { invalidateDashboardCache } from "@/lib/dashboard-cache";
 import { logError } from "@/lib/log";
 
 const QUERY_CHUNK_SIZE = 150;
@@ -107,6 +108,7 @@ export async function POST(request: NextRequest) {
       .eq("user_id", user.id);
     if (error) throw error;
 
+    invalidateDashboardCache(user.id);
     await writeAudit({
       userId: user.id,
       action: "plaid_disconnect",

@@ -2,6 +2,7 @@ import AreaSparkline from "@/components/charts/AreaSparkline";
 import { InstitutionAvatar } from "@/components/ui/Avatar";
 import { formatCurrency, gainLossColor, inflowMarker, titleCase } from "@/lib/format";
 import type { AccountsPageRow } from "@/lib/accounts-page";
+import RemoveAccountButton from "@/components/accounts/RemoveAccountButton";
 import OwnerDot from "@/components/household/OwnerDot";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 
@@ -85,6 +86,9 @@ export default function AccountRow({
             "Not enough history"
           )}
         </p>
+        {row.source === "manual" && row.ownerUserId === viewerId && (
+          <RemoveAccountButton source="manual" id={row.id} name={row.name} />
+        )}
       </div>
     </li>
   );
