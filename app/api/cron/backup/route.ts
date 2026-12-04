@@ -16,6 +16,7 @@ import { alertCronFailure } from "@/lib/cron-alert";
 import { errorResponse, requireCronAuth } from "@/lib/http";
 import { logError } from "@/lib/log";
 import { writeAudit } from "@/lib/audit";
+import { runSequentially } from "@/lib/async";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -231,14 +232,14 @@ async function processUserBackups(
   let skipped = 0;
   const failures: { userId: string; error: string }[] = [];
 
-  for (const profile of profiles) {
+  await runSequentially(profiles, async (profile) => {
     const userId = profile.id;
     let claimed = false;
     try {
       const outcome = await claimBackupDelivery(service, userId, period);
       if (outcome !== "claimed") {
         skipped += 1;
-        continue;
+        return;
       }
       claimed = true;
       const wasSent = await backupSingleUser(service, userId, today, backupKey);
@@ -259,7 +260,7 @@ async function processUserBackups(
         error: err instanceof Error ? err.name : "unknown_error",
       });
     }
-  }
+  });
 
   return { sent, skipped, failures };
 }

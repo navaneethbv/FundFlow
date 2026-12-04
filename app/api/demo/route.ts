@@ -10,6 +10,7 @@ import { writeAudit } from "@/lib/audit";
 import { invalidateDashboardCache } from "@/lib/dashboard-cache";
 
 import { checkRateLimit } from "@/lib/rate-limit";
+import { chunkArray, runSequentially } from "@/lib/async";
 
 const DEMO_RATE_LIMIT_MAX = 5;
 const DEMO_RATE_LIMIT_WINDOW = 3600;
@@ -118,12 +119,12 @@ export async function POST() {
       pfc_primary: txn.pfc_primary,
       pending: txn.pending,
     }));
-    for (let i = 0; i < txnRows.length; i += 500) {
+    await runSequentially(chunkArray(txnRows, 500), async (chunk) => {
       const { error } = await service
         .from("transactions")
-        .insert(txnRows.slice(i, i + 500));
+        .insert(chunk);
       if (error) throw error;
-    }
+    });
 
     invalidateDashboardCache(user.id);
     await writeAudit({

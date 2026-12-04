@@ -17,6 +17,7 @@ import {
 } from "@/lib/goal-import";
 import { isLiabilityAccount } from "@/lib/goals-v2";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { runSequentially } from "@/lib/async";
 
 type BudgetDecision = "merge" | "replace-month" | "skip";
 type ImportDecisions = Record<string, unknown>;
@@ -125,7 +126,7 @@ async function applyBudgetImport(
   const changedIds: string[] = [];
   let skipped = 0;
 
-  for (const row of rows) {
+  await runSequentially(rows, async (row) => {
     const existing = existingByCategory.get(row.category.toLowerCase());
     const result = await applyBudgetRow(supabase, userId, row, existing, decisions, month);
     if (result.status === "created") {
@@ -136,7 +137,7 @@ async function applyBudgetImport(
       skipped += 1;
     }
     if (result.id) changedIds.push(result.id);
-  }
+  });
 
   if (created > 0 || updated > 0) {
     await writeAudit({
@@ -422,7 +423,7 @@ async function applyGoalImport(
   const allocationIds: string[] = [];
   let skipped = 0;
 
-  for (const resolved of resolvedRows) {
+  await runSequentially(resolvedRows, async (resolved) => {
     const { row, match, decision } = resolved;
     const result = await applyGoalRow(
       supabase,
@@ -441,7 +442,7 @@ async function applyGoalImport(
     }
     if (result.id) changedIds.push(result.id);
     if (result.allocationId) allocationIds.push(result.allocationId);
-  }
+  });
 
   if (created > 0 || updated > 0) {
     await writeAudit({

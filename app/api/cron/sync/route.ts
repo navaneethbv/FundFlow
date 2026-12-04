@@ -23,6 +23,7 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { dateKeyInTimezone } from "@/lib/report-period";
 import { loadMaintenanceUsers } from "@/lib/maintenance-users";
 import { promoteDueScheduledTransactions } from "@/lib/scheduled-promotion";
+import { runSequentially } from "@/lib/async";
 
 export const dynamic = "force-dynamic";
 // Raised from 60: investment holdings sync (Phase 9A) adds one more
@@ -334,8 +335,8 @@ async function reportIntegrityFindings(
 ): Promise<void> {
   try {
     const integrityFindings: string[] = [];
-    for (const userId of userIds) {
-      if (Date.now() >= deadline) break;
+    await runSequentially(userIds, async (userId) => {
+      if (Date.now() >= deadline) return false;
       const [{ data: jobs }, txns, { data: accts }] = await Promise.all([
         service
           .from("sync_jobs")
@@ -355,7 +356,7 @@ async function reportIntegrityFindings(
         accountIds: (accts ?? []).map((a) => a.id as string),
       });
       for (const finding of findings) integrityFindings.push(finding.detail);
-    }
+    });
     if (integrityFindings.length > 0) {
       await alertCronFailure("integrity", {
         failed: integrityFindings.length,

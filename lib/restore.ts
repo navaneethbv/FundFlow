@@ -7,6 +7,7 @@ import {
   USER_DATA_TABLES,
   type UserDataTableSpec,
 } from "@/lib/user-data";
+import { runSequentially } from "@/lib/async";
 
 /**
  * The restore half of the backup system (features.md #5): turn a decrypted
@@ -282,7 +283,7 @@ async function restoreReceiptAssets(
   let restored = 0;
   let failed = 0;
   const bucket = service.storage.from(RECEIPT_BUCKET);
-  for (const asset of assets) {
+  await runSequentially(assets, async (asset) => {
     const record = asset as
       | { storage_path?: unknown; content_type?: unknown; data_base64?: unknown }
       | null;
@@ -291,7 +292,7 @@ async function restoreReceiptAssets(
       typeof record?.data_base64 !== "string"
     ) {
       failed += 1;
-      continue;
+      return;
     }
     try {
       const { error } = await bucket.upload(
@@ -307,13 +308,13 @@ async function restoreReceiptAssets(
       );
       if (error) {
         failed += 1;
-        continue;
+        return;
       }
       restored += 1;
     } catch {
       failed += 1;
     }
-  }
+  });
   return { restored, failed };
 }
 

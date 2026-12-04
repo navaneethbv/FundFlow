@@ -7,6 +7,7 @@ import { writeAudit, getClientIp } from "@/lib/audit";
 import { logError } from "@/lib/log";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { MAX_STEP_UP_ATTEMPTS_PER_HOUR, verifyStepUp } from "@/lib/step-up";
+import { chunkArray, runSequentially } from "@/lib/async";
 
 /**
  * User-controlled account deletion. Removes all Plaid items at Plaid, then
@@ -97,12 +98,11 @@ async function removeBucketPaths(
   paths: string[],
 ): Promise<number> {
   let removedCount = 0;
-  for (let i = 0; i < paths.length; i += 1000) {
-    const chunk = paths.slice(i, i + 1000);
+  await runSequentially(chunkArray(paths, 1000), async (chunk) => {
     const { error } = await bucket.remove(chunk);
     if (error) throw error;
     removedCount += chunk.length;
-  }
+  });
   return removedCount;
 }
 

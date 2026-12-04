@@ -7,7 +7,7 @@ export function stringsEqualConstantTime(left: string, right: string): boolean {
   let diff = left.length ^ right.length;
   const maxLen = Math.max(left.length, right.length);
   for (let i = 0; i < maxLen; i += 1) {
-    diff |= (left.charCodeAt(i) || 0) ^ (right.charCodeAt(i) || 0);
+    diff |= (left.codePointAt(i) ?? 0) ^ (right.codePointAt(i) ?? 0);
   }
   return diff === 0;
 }

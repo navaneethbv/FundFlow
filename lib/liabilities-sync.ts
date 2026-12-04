@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { decryptItemTokenAndUpgrade, listActiveItems } from "@/lib/plaid-service";
 import type { PlaidItemRow } from "@/lib/types";
 import { logError } from "@/lib/log";
+import { runSequentially } from "@/lib/async";
 
 export type LiabilitiesSyncOutcome =
   | "synced"
@@ -175,13 +176,13 @@ export async function syncCreditCardLiabilitiesForUser(
   const items = await listActiveItems(userId);
 
   let totalSynced = 0;
-  for (const row of items) {
+  await runSequentially(items, async (row) => {
     try {
       const result = await syncCreditCardLiabilities(row);
       totalSynced += result.billsSynced;
     } catch (syncError) {
       logError("liabilities-sync.item", syncError);
     }
-  }
+  });
   return totalSynced;
 }

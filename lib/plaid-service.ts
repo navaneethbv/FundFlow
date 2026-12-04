@@ -8,6 +8,7 @@ import { normalizeExternalDisplayText } from "@/lib/external-display-text";
 import { getPlaidClient } from "@/lib/plaid";
 import type { PlaidItemRow } from "@/lib/types";
 import { logError } from "@/lib/log";
+import { runSequentially } from "@/lib/async";
 
 const ITEM_COLUMNS =
   "id, user_id, plaid_item_id, institution_id, institution_name, institution_logo, institution_brand_color, access_token_ciphertext, access_token_iv, access_token_tag, sync_cursor, repair_sync_cursor, repair_sync_started_at, status, error_code, access_token_rotated_at, last_sync_attempt_at, last_sync_success_at, last_sync_completed_pages, initial_history_incomplete, cursor_reset_detected_at, new_accounts_available";
@@ -502,9 +503,9 @@ export async function rotateStaleItemTokens(userId: string): Promise<number> {
   });
 
   let rotated = 0;
-  for (const item of stale) {
+  await runSequentially(stale, async (item) => {
     if (await rotateItemAccessToken(item)) rotated += 1;
-  }
+  });
   return rotated;
 }
 

@@ -3,6 +3,7 @@ import { getPlaidClient } from "@/lib/plaid";
 import { createServiceClient } from "@/lib/supabase/service";
 import { decryptItemToken, listActiveItems } from "@/lib/plaid-service";
 import { logError } from "@/lib/log";
+import { runSequentially } from "@/lib/async";
 
 /**
  * Automatic card APRs via Plaid's Liabilities product (Bucket 2).
@@ -19,26 +20,26 @@ export async function syncCardAprsForUser(userId: string): Promise<number> {
   const plaid = getPlaidClient();
   let updated = 0;
 
-  for (const item of items) {
+  await runSequentially(items, async (item) => {
     try {
       const accessToken = decryptItemToken(item);
       const response = await plaid.liabilitiesGet({ access_token: accessToken });
-      for (const card of response.data.liabilities?.credit ?? []) {
-        if (!card.account_id) continue;
+      await runSequentially(response.data.liabilities?.credit ?? [], async (card) => {
+        if (!card.account_id) return;
         const purchaseApr = (card.aprs ?? []).find(
           (apr) => apr.apr_type === "purchase_apr",
         )?.apr_percentage;
-        if (purchaseApr === undefined || purchaseApr === null) continue;
+        if (purchaseApr === undefined || purchaseApr === null) return;
         const { error } = await service
           .from("accounts")
           .update({ apr: Math.round(Number(purchaseApr) * 100) / 100 })
           .eq("plaid_account_id", card.account_id)
           .eq("user_id", userId);
         if (!error) updated += 1;
-      }
+      });
     } catch (error) {
       logError("liabilities.item", error);
     }
-  }
+  });
   return updated;
 }

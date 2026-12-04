@@ -17,6 +17,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { createServiceClient } from "@/lib/supabase/service";
 import { writeAudit, getClientIp } from "@/lib/audit";
 import { normalizeImportCategory } from "@/lib/finance-domain";
+import { chunkArray, runSequentially } from "@/lib/async";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS = 20_000;
@@ -97,14 +98,14 @@ async function upsertDatabaseRows(
   service: ReturnType<typeof createServiceClient>,
   rows: ReturnType<typeof buildDatabaseRows>,
 ): Promise<void> {
-  for (let i = 0; i < rows.length; i += UPSERT_CHUNK) {
+  await runSequentially(chunkArray(rows, UPSERT_CHUNK), async (chunk) => {
     const { error } = await service
       .from("transactions")
-      .upsert(rows.slice(i, i + UPSERT_CHUNK), {
+      .upsert(chunk, {
         onConflict: "plaid_transaction_id",
       });
     if (error) throw error;
-  }
+  });
 }
 
 function parseUploadRequest(

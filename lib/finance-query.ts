@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fromTransactionRow, type RawFinanceTransaction, type TransactionRow } from "@/lib/finance-domain";
 import { scopeQueryUserId, type FinancialScope } from "@/lib/financial-scope";
 import { IN_FILTER_CHUNK_SIZE } from "@/lib/postgrest-limits";
+import { chunkArray, runSequentially } from "@/lib/async";
 
 /**
  * Bounded, column-explicit reads for the canonical projection.
@@ -142,17 +143,15 @@ export async function fetchFinanceTransactions(
   for (const row of firstPage) rows.push(fromTransactionRow(row));
 
   const totalPages = Math.min(maxPages, Math.max(1, Math.ceil(count / pageSize)));
-  for (let start = 1; start < totalPages; start += PAGE_CONCURRENCY) {
-    const end = Math.min(totalPages, start + PAGE_CONCURRENCY);
+  const remainingPages = Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) => index + 1);
+  await runSequentially(chunkArray(remainingPages, PAGE_CONCURRENCY), async (pageBatch) => {
     const pages = await Promise.all(
-      Array.from({ length: end - start }, (_, index) =>
-        fetchFinancePage(supabase, userId, options, (start + index) * pageSize, pageSize),
-      ),
+      pageBatch.map((pageIndex) => fetchFinancePage(supabase, userId, options, pageIndex * pageSize, pageSize)),
     );
     for (const page of pages) {
       for (const row of page) rows.push(fromTransactionRow(row));
     }
-  }
+  });
 
   if (rows.length >= maxRows) return { rows: rows.slice(0, maxRows), truncated: true };
   return { rows, truncated: false };
@@ -222,14 +221,14 @@ export async function runBatched<T>(
 ): Promise<T[]> {
   const results: T[] = new Array(tasks.length);
   let next = 0;
-  const workers = Array.from({ length: Math.min(concurrency, tasks.length) }, async () => {
-    for (;;) {
-      const index = next;
-      next += 1;
-      if (index >= tasks.length) return;
-      results[index] = await tasks[index]();
-    }
-  });
+  async function runWorker(): Promise<void> {
+    const index = next;
+    next += 1;
+    if (index >= tasks.length) return;
+    results[index] = await tasks[index]();
+    return runWorker();
+  }
+  const workers = Array.from({ length: Math.min(concurrency, tasks.length) }, () => runWorker());
   await Promise.all(workers);
   return results;
 }
