@@ -21,6 +21,7 @@ import {
   UNDELIVERABLE_RECIPIENT_CODE,
 } from "@/lib/delivery-error";
 import { IN_FILTER_CHUNK_SIZE } from "@/lib/postgrest-limits";
+import { runSequentially } from "@/lib/async";
 
 export type WeeklyRunResult = {
   users: number;
@@ -154,10 +155,10 @@ export async function runWeeklyReports(
     reports_failed: 0,
   };
 
-  for (const profile of profiles) {
+  await runSequentially(profiles, async (profile) => {
     const userId = profile.id as string;
     const timezone = normalizeReportTimezone(profile.timezone as string | null);
-    if (!isWeeklyReportDue(reference, timezone)) continue;
+    if (!isWeeklyReportDue(reference, timezone)) return;
     result.due += 1;
     const outcome = await runSingleWeeklyReport(service, userId, reference, timezone);
     if (outcome.status === "sent") result.reports_sent += 1;
@@ -166,7 +167,7 @@ export async function runWeeklyReports(
       result.reports_failed += 1;
       result.first_error ??= outcome.error;
     }
-  }
+  });
 
   return result;
 }

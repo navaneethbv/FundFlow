@@ -13,6 +13,7 @@ import { logError } from "@/lib/log";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { IN_FILTER_CHUNK_SIZE } from "@/lib/postgrest-limits";
 import { loadExistingImportIds, trackImportCommitTransactions, type ImportCommitTrackingRow } from "@/lib/import-undo-tracking";
+import { runSequentially } from "@/lib/async";
 
 const UPSERT_CHUNK = 500;
 /** `.in()` lists travel in the URL; see `IN_FILTER_CHUNK_SIZE`. */
@@ -155,15 +156,15 @@ async function resolveMappings(
   defaultTarget: ImportTarget,
 ): Promise<{ mappingBySource: Map<string, ImportTarget> } | { error: NextResponse }> {
   const persistedMappings: Array<Record<string, unknown>> = [];
-  for (const sourceAccountChunk of chunks(sourceAccounts)) {
+  await runSequentially(chunks(sourceAccounts), async (sourceAccountChunk) => {
     const { data, error } = await supabase
-        .from("import_source_account_mappings")
-        .select("source_account, account_id, manual_account_id")
-        .in("source_account", sourceAccountChunk)
-        .eq("user_id", userId);
+      .from("import_source_account_mappings")
+      .select("source_account, account_id, manual_account_id")
+      .in("source_account", sourceAccountChunk)
+      .eq("user_id", userId);
     if (error) throw error;
     persistedMappings.push(...((data ?? []) as Array<Record<string, unknown>>));
-  }
+  });
 
   const mappingBySource = new Map<string, ImportTarget>();
   for (const mapping of persistedMappings) {
@@ -194,7 +195,7 @@ async function validateMappedTargets(
   const accountTargets = [...new Set(mappedTargets.map((target) => target.accountId).filter((id): id is string => Boolean(id)))];
   const manualTargets = [...new Set(mappedTargets.map((target) => target.manualAccountId).filter((id): id is string => Boolean(id)))];
   const ownedAccountIds = new Set<string>();
-  for (const accountTargetChunk of chunks(accountTargets)) {
+  await runSequentially(chunks(accountTargets), async (accountTargetChunk) => {
     const { data, error } = await supabase
       .from("accounts")
       .select("id")
@@ -202,12 +203,12 @@ async function validateMappedTargets(
       .eq("user_id", userId);
     if (error) throw error;
     for (const account of data ?? []) ownedAccountIds.add(account.id as string);
-  }
+  });
   if (ownedAccountIds.size !== accountTargets.length) {
     return badRequest("One or more mapped accounts are not available");
   }
   const ownedManualAccountIds = new Set<string>();
-  for (const manualTargetChunk of chunks(manualTargets)) {
+  await runSequentially(chunks(manualTargets), async (manualTargetChunk) => {
     const { data, error } = await supabase
       .from("manual_accounts")
       .select("id")
@@ -215,7 +216,7 @@ async function validateMappedTargets(
       .eq("user_id", userId);
     if (error) throw error;
     for (const account of data ?? []) ownedManualAccountIds.add(account.id as string);
-  }
+  });
   if (ownedManualAccountIds.size !== manualTargets.length) {
     return badRequest("One or more mapped manual accounts are not available");
   }
@@ -293,7 +294,7 @@ async function newerEditConflicts(input: {
   if (notesRows.length === 0) return { rowIds: [] };
   const importIds = notesRows.map((row) => row.plaid_transaction_id);
   const existingTxns: Array<Record<string, unknown>> = [];
-  for (const importIdChunk of chunks(importIds)) {
+  await runSequentially(chunks(importIds), async (importIdChunk) => {
     const { data, error } = await service
       .from("transactions")
       .select("id, plaid_transaction_id")
@@ -301,21 +302,21 @@ async function newerEditConflicts(input: {
       .eq("user_id", userId);
     if (error) throw error;
     existingTxns.push(...((data ?? []) as Array<Record<string, unknown>>));
-  }
+  });
   const txnIdByImportId = new Map<string, string>(
     existingTxns.map((row) => [row.plaid_transaction_id as string, row.id as string]),
   );
   const existingTxnIds = [...txnIdByImportId.values()];
   const annotations: Array<Record<string, unknown>> = [];
-  for (const transactionIdChunk of chunks(existingTxnIds)) {
+  await runSequentially(chunks(existingTxnIds), async (transactionIdChunk) => {
     const { data, error } = await service
-        .from("transaction_annotations")
-        .select("transaction_id, updated_at, note, tags")
-        .in("transaction_id", transactionIdChunk)
-        .eq("user_id", userId);
+      .from("transaction_annotations")
+      .select("transaction_id, updated_at, note, tags")
+      .in("transaction_id", transactionIdChunk)
+      .eq("user_id", userId);
     if (error) throw error;
     annotations.push(...((data ?? []) as Array<Record<string, unknown>>));
-  }
+  });
   const batchTime = Date.parse(batchCreatedAt);
   const annotationByTxnId = new Map(
     annotations.map((item) => [item.transaction_id as string, item]),
@@ -392,14 +393,14 @@ async function persistCommit(
     return;
   }
 
-  for (const rowIdChunk of chunks(rowIds)) {
+  await runSequentially(chunks(rowIds), async (rowIdChunk) => {
     const { error } = await service
       .from("import_review_rows")
       .update({ status: "committed" })
       .eq("user_id", userId)
       .in("id", rowIdChunk);
     if (error) throw error;
-  }
+  });
 
   const { error: batchError } = await service
     .from("import_review_batches")
@@ -429,12 +430,12 @@ async function persistSourceAccountMappings(
       manual_account_id: target.manualAccountId ?? null,
     };
   });
-  for (const mappingRowChunk of chunks(mappingRows, UPSERT_CHUNK)) {
+  await runSequentially(chunks(mappingRows, UPSERT_CHUNK), async (mappingRowChunk) => {
     const { error } = await service
       .from("import_source_account_mappings")
       .upsert(mappingRowChunk, { onConflict: "user_id,source_account" });
     if (error) throw error;
-  }
+  });
 }
 
 async function persistTransactions(
@@ -455,12 +456,12 @@ async function persistTransactions(
     pending: row.pending,
     source: row.source,
   }));
-  for (let i = 0; i < transactionRows.length; i += UPSERT_CHUNK) {
+  await runSequentially(chunks(transactionRows, UPSERT_CHUNK), async (transactionRowChunk) => {
     const { error } = await service
       .from("transactions")
-      .upsert(transactionRows.slice(i, i + UPSERT_CHUNK), { onConflict: "plaid_transaction_id" });
+      .upsert(transactionRowChunk, { onConflict: "plaid_transaction_id" });
     if (error) throw error;
-  }
+  });
 }
 
 async function persistTransactionAnnotations(
@@ -474,15 +475,18 @@ async function persistTransactionAnnotations(
   const notesRows = dbRows.filter((row) => row.note || row.tags.length > 0);
   if (notesRows.length > 0) {
     const committedTxns: Array<Record<string, unknown>> = [];
-    for (const importIdChunk of chunks(notesRows.map((row) => row.plaid_transaction_id))) {
-      const { data, error } = await service
-        .from("transactions")
-        .select("id, plaid_transaction_id")
-        .in("plaid_transaction_id", importIdChunk)
-        .eq("user_id", userId);
-      if (error) throw error;
-      committedTxns.push(...((data ?? []) as Array<Record<string, unknown>>));
-    }
+    await runSequentially(
+      chunks(notesRows.map((row) => row.plaid_transaction_id)),
+      async (importIdChunk) => {
+        const { data, error } = await service
+          .from("transactions")
+          .select("id, plaid_transaction_id")
+          .in("plaid_transaction_id", importIdChunk)
+          .eq("user_id", userId);
+        if (error) throw error;
+        committedTxns.push(...((data ?? []) as Array<Record<string, unknown>>));
+      },
+    );
     const txnIdByImportId = new Map<string, string>(
       committedTxns.map((row) => [row.plaid_transaction_id as string, row.id as string]),
     );
@@ -495,12 +499,12 @@ async function persistTransactionAnnotations(
       }))
       .filter((row) => row.transaction_id);
     if (annotationRows.length > 0) {
-      for (const annotationRowChunk of chunks(annotationRows, UPSERT_CHUNK)) {
+      await runSequentially(chunks(annotationRows, UPSERT_CHUNK), async (annotationRowChunk) => {
         const { error } = await service
           .from("transaction_annotations")
           .upsert(annotationRowChunk, { onConflict: "user_id,transaction_id" });
         if (error) throw error;
-      }
+      });
     }
   }
 }

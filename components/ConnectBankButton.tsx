@@ -53,7 +53,7 @@ export default function ConnectBankButton() {
   // and synchronous setState in the effect body.
   useEffect(() => {
     let active = true;
-    (async () => {
+    void (async () => {
       await Promise.resolve();
       if (!active) return;
       if (!window.location.search.includes("oauth_state_id")) return;

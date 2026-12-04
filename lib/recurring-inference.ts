@@ -12,6 +12,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { listActiveItems } from "@/lib/plaid-service";
 import type { PlaidItemRow } from "@/lib/types";
 import { logError } from "@/lib/log";
+import { runSequentially } from "@/lib/async";
 
 export interface InferredRecurringRefreshResult {
   active: number;
@@ -359,10 +360,14 @@ export async function refreshInferredRecurringForItem(
     ids.add(join.transaction_id);
     plaidIdsByStream.set(join.recurring_stream_id, ids);
   }
-  const existingByCandidate = new Map<string, RecurringStreamRow | null>();
-  for (const candidate of candidates) {
-    existingByCandidate.set(candidate.identityKey, await findExistingInferred(supabase, item, candidate.identityKey));
-  }
+  const existingByCandidate = new Map<string, RecurringStreamRow | null>(
+    await Promise.all(
+      candidates.map(async (candidate) => [
+        candidate.identityKey,
+        await findExistingInferred(supabase, item, candidate.identityKey),
+      ] as const),
+    ),
+  );
 
   const decisions = candidates.map((candidate) => {
     const plaidMatch = findPlaidMatch(candidate, plaidRows, plaidIdsByStream);
@@ -384,7 +389,7 @@ export async function refreshInferredRecurringForUser(
 ): Promise<InferredRecurringRefreshResult> {
   const items = await listActiveItems(userId);
   const result: InferredRecurringRefreshResult = { active: 0, added: 0, deactivated: 0, deduplicated: 0, failed: 0 };
-  for (const item of items) {
+  await runSequentially(items, async (item) => {
     try {
       const itemResult = await refreshInferredRecurringForItem(item, options);
       result.active += itemResult.active;
@@ -395,6 +400,6 @@ export async function refreshInferredRecurringForUser(
       result.failed += 1;
       logError("recurring.inference.item", error);
     }
-  }
+  });
   return result;
 }

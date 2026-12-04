@@ -162,12 +162,12 @@ async function loadSettleUpMembers(
   if (!hasHousehold || memberIds.size <= 1) return [];
   const { createServiceClient } = await import("@/lib/supabase/service");
   const service = createServiceClient();
-  const members: Array<{ userId: string; email: string }> = [];
-  for (const memberId of memberIds) {
-    const { data: memberUser } = await service.auth.admin.getUserById(memberId);
-    members.push({ userId: memberId, email: memberUser?.user?.email ?? "member" });
-  }
-  return members;
+  return Promise.all(
+    [...memberIds].map(async (memberId) => {
+      const { data: memberUser } = await service.auth.admin.getUserById(memberId);
+      return { userId: memberId, email: memberUser?.user?.email ?? "member" };
+    }),
+  );
 }
 
 export const metadata = {

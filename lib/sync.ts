@@ -429,27 +429,31 @@ async function runTransactionSyncLoop(
   let pagesCompleted = 0;
   const result: SyncResult = { added: 0, modified: 0, removed: 0 };
 
+  async function syncPages(): Promise<void> {
+    if (!shouldFetchTransactionPage(hasMore, pagesCompleted, options.maxPages)) return;
+    if (pagesCompleted > 0 && options.deadline !== undefined && Date.now() >= options.deadline) return;
+    const response = await plaid.transactionsSync({
+      access_token: accessToken,
+      cursor,
+      count: 500,
+      options: { include_original_description: true },
+    });
+    const data = response.data as TransactionSyncPage;
+    // Finish these writes before the next page can replace or remove the same rows.
+    const pageResult = await applyTransactionPage(
+      item, supabase, data, options.notify, pagesCompleted === 0 && startCursor === committedCursor, getRunAccountMap,
+    );
+    result.added += pageResult.added;
+    result.modified += pageResult.modified;
+    result.removed += pageResult.removed;
+    cursor = nextTransactionCursor(cursor, data);
+    hasMore = data.has_more;
+    pagesCompleted += 1;
+    return syncPages();
+  }
+
   try {
-    while (shouldFetchTransactionPage(hasMore, pagesCompleted, options.maxPages)) {
-      if (pagesCompleted > 0 && options.deadline !== undefined && Date.now() >= options.deadline) break;
-      const response = await plaid.transactionsSync({
-        access_token: accessToken,
-        cursor,
-        count: 500,
-        options: { include_original_description: true },
-      });
-      const data = response.data as TransactionSyncPage;
-      // Finish these writes before the next page can replace or remove the same rows.
-      const pageResult = await applyTransactionPage( // NOSONAR: S9382, page writes must remain ordered.
-        item, supabase, data, options.notify, pagesCompleted === 0 && startCursor === committedCursor, getRunAccountMap,
-      );
-      result.added += pageResult.added;
-      result.modified += pageResult.modified;
-      result.removed += pageResult.removed;
-      cursor = nextTransactionCursor(cursor, data);
-      hasMore = data.has_more;
-      pagesCompleted += 1;
-    }
+    await syncPages();
   } catch (error) {
     await recoverTransactionSyncError(item, error);
     throw error;

@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { decryptItemToken, listActiveItems } from "@/lib/plaid-service";
 import type { PlaidItemRow } from "@/lib/types";
 import { logError } from "@/lib/log";
+import { chunkArray, runSequentially } from "@/lib/async";
 import { diffRecurringStreams, type RecurringDiff } from "@/lib/insights";
 import { createNotification } from "@/lib/notifications";
 import { formatCurrency } from "@/lib/format";
@@ -100,9 +101,7 @@ async function resolveLocalTransactionIds(
   plaidTransactionIds: string[],
 ): Promise<Map<string, string>> {
   const byPlaidId = new Map<string, string>();
-  for (let i = 0; i < plaidTransactionIds.length; i += 500) {
-    const chunk = plaidTransactionIds.slice(i, i + 500);
-    if (chunk.length === 0) continue;
+  await runSequentially(chunkArray(plaidTransactionIds, 500), async (chunk) => {
     const { data, error } = await supabase
       .from("transactions")
       .select("id, plaid_transaction_id")
@@ -112,7 +111,7 @@ async function resolveLocalTransactionIds(
     for (const row of data ?? []) {
       byPlaidId.set(row.plaid_transaction_id as string, row.id as string);
     }
-  }
+  });
   return byPlaidId;
 }
 
@@ -135,9 +134,9 @@ async function notifyRecurringChanges(
   existingInferredIdentities: ReadonlySet<string>,
 ) {
   const notifiedIdentities = new Set<string>();
-  for (const hike of diff.priceHikes) {
+  await runSequentially(diff.priceHikes, async (hike) => {
     const identity = identityByStream.get(hike.streamId) ?? hike.streamId;
-    if (notifiedIdentities.has(identity)) continue;
+    if (notifiedIdentities.has(identity)) return;
     notifiedIdentities.add(identity);
     try {
       await createNotification(
@@ -152,11 +151,11 @@ async function notifyRecurringChanges(
     } catch (error) {
       logError("recurring.alert.price_hike", error);
     }
-  }
-  for (const stream of diff.newStreams) {
+  });
+  await runSequentially(diff.newStreams, async (stream) => {
     const identity = identityByStream.get(stream.streamId) ?? stream.streamId;
-    if (existingInferredIdentities.has(identity)) continue;
-    if (notifiedIdentities.has(identity)) continue;
+    if (existingInferredIdentities.has(identity)) return;
+    if (notifiedIdentities.has(identity)) return;
     notifiedIdentities.add(identity);
     try {
       await createNotification(
@@ -171,7 +170,7 @@ async function notifyRecurringChanges(
     } catch (error) {
       logError("recurring.alert.new_subscription", error);
     }
-  }
+  });
 }
 
 /** Refresh recurring streams (subscriptions + income) for one item. */
@@ -283,13 +282,13 @@ export async function refreshRecurringForItem(item: PlaidItemRow): Promise<numbe
 export async function refreshRecurringForUser(userId: string, today = new Date().toISOString().slice(0, 10)): Promise<RecurringRefreshResult> {
   const items = await listActiveItems(userId);
   let plaid = 0;
-  for (const item of items) {
+  await runSequentially(items, async (item) => {
     try {
       plaid += await refreshRecurringForItem(item);
     } catch (error) {
       logError("recurring.item", error);
     }
-  }
+  });
   let inferred = EMPTY_INFERRED_REFRESH;
   try {
     inferred = await refreshInferredRecurringForUser(userId, { today });

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isFeatureEnabled, type FeatureFlag } from "@/lib/feature-flags";
+import { runSequentially } from "@/lib/async";
 
 /**
  * One source of truth for the user-owned tables a full takeout/backup carries.
@@ -334,10 +335,10 @@ export async function collectReceiptAssets(
     .map((row) => (row as { storage_path?: unknown } | null)?.storage_path)
     .filter((path): path is string => typeof path === "string" && path.length > 0);
 
-  for (const storagePath of paths) {
+  await runSequentially(paths, async (storagePath) => {
     if (usedBytes >= budgetBytes) {
       omitted.push({ storage_path: storagePath, reason: "budget_exceeded" });
-      continue;
+      return;
     }
     let blob: Blob | null | undefined;
     try {
@@ -346,16 +347,16 @@ export async function collectReceiptAssets(
       blob = result?.data;
     } catch {
       omitted.push({ storage_path: storagePath, reason: "download_failed" });
-      continue;
+      return;
     }
     if (!blob) {
       omitted.push({ storage_path: storagePath, reason: "download_failed" });
-      continue;
+      return;
     }
     const bytes = Buffer.from(await blob.arrayBuffer());
     if (usedBytes + bytes.byteLength > budgetBytes) {
       omitted.push({ storage_path: storagePath, reason: "budget_exceeded" });
-      continue;
+      return;
     }
     usedBytes += bytes.byteLength;
     assets.push({
@@ -363,7 +364,7 @@ export async function collectReceiptAssets(
       content_type: blob.type || "application/octet-stream",
       data_base64: bytes.toString("base64"),
     });
-  }
+  });
 
   return { assets, omitted };
 }

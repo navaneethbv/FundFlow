@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { decryptItemTokenAndUpgrade, listActiveItems } from "@/lib/plaid-service";
 import type { PlaidItemRow } from "@/lib/types";
 import { logError } from "@/lib/log";
+import { runSequentially } from "@/lib/async";
 import {
   dateKeyInTimezone,
   DEFAULT_REPORT_TIMEZONE,
@@ -413,7 +414,7 @@ export async function syncInvestmentsForUser(
   const items = await listActiveItems(userId);
   let totalSynced = 0;
 
-  for (const item of items) {
+  await runSequentially(items, async (item) => {
     try {
       const result = await syncInvestmentsForItem(item, today);
       totalSynced += result.holdingsSynced;
@@ -438,7 +439,7 @@ export async function syncInvestmentsForUser(
     } catch (error) {
       logError("investment-sync.transactions", error);
     }
-  }
+  });
 
   return totalSynced;
 }

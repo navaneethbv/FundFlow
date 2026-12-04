@@ -11,6 +11,7 @@ import { detectNetWorthMilestones } from "@/lib/insights";
 import { sendPushToUser } from "@/lib/push";
 import { formatCurrency } from "@/lib/format";
 import { logError } from "@/lib/log";
+import { runSequentially } from "@/lib/async";
 
 /** A Postgres unique-violation (SQLSTATE 23505) means another run claimed it. */
 function isUniqueViolation(error: unknown): boolean {
@@ -67,8 +68,8 @@ async function notifyBudgetEnvelopes(
   currentMonth: string,
   tryNotify: TryNotify,
 ): Promise<void> {
-  for (const envelope of dashboardData.budgetEnvelopes ?? []) {
-    if (envelope.status !== "over") continue;
+  await runSequentially(dashboardData.budgetEnvelopes ?? [], async (envelope) => {
+    if (envelope.status !== "over") return;
     const exceeded = envelope.spent - envelope.monthlyLimit;
     await tryNotify(
       "budget_exceeded",
@@ -78,7 +79,7 @@ async function notifyBudgetEnvelopes(
       },
       `budget_exceeded:${envelope.category}:${currentMonth}`,
     );
-  }
+  });
 }
 
 async function notifyReachedGoals(
@@ -87,8 +88,8 @@ async function notifyReachedGoals(
   tryNotify: TryNotify,
 ): Promise<void> {
   const goals = await getGoals(supabase, userId);
-  for (const goal of goals) {
-    if (goal.saved_amount < goal.target_amount) continue;
+  await runSequentially(goals, async (goal) => {
+    if (goal.saved_amount < goal.target_amount) return;
     await tryNotify(
       "goal_reached",
       {
@@ -97,7 +98,7 @@ async function notifyReachedGoals(
       },
       `goal_reached:${goal.id}`,
     );
-  }
+  });
 }
 
 async function notifyNetWorthMilestones(
@@ -118,19 +119,19 @@ async function notifyNetWorthMilestones(
       })),
       achieved: (achievedRows ?? []).map((row) => row.key as string),
     });
-    for (const milestone of milestones) {
+    await runSequentially(milestones, async (milestone) => {
       const { error: claimError } = await supabase.from("milestones").insert({
         user_id: userId,
         key: milestone.key,
         title: milestone.title,
       });
-      if (claimError) continue;
+      if (claimError) return;
       await tryNotify(
         "milestone",
         { title: milestone.title, body: milestone.body },
         milestone.key,
       );
-    }
+    });
   } catch (milestoneError) {
     logError("notifications.milestones", milestoneError);
   }
@@ -151,14 +152,14 @@ async function notifyBrokenBanks(
     .select("id, institution_name, status, error_code")
     .eq("user_id", userId);
 
-  for (const item of items ?? []) {
-    if (item.status !== "error" || !requiresPlaidUserAction(item.error_code)) continue;
+  await runSequentially(items ?? [], async (item) => {
+    if (item.status !== "error" || !requiresPlaidUserAction(item.error_code)) return;
     await tryNotify(
       "broken_bank",
       brokenBankDetails(item.institution_name, item.error_code),
       brokenBankSubjectKey(item.id, today),
     );
-  }
+  });
 }
 
 async function notificationExists(

@@ -8,6 +8,7 @@ import {
   type TransactionRow,
 } from "@/lib/finance-domain";
 import { IN_FILTER_CHUNK_SIZE } from "@/lib/postgrest-limits";
+import { runSequentially } from "@/lib/async";
 
 const PAGE_SIZE = 1_000;
 const ANNOTATION_CHUNK_SIZE = IN_FILTER_CHUNK_SIZE;
@@ -47,9 +48,9 @@ async function runBatched<T>(
   concurrency = DEPENDENCY_CONCURRENCY,
 ): Promise<T[]> {
   const results: T[] = [];
-  for (let index = 0; index < tasks.length; index += concurrency) {
-    results.push(...(await Promise.all(tasks.slice(index, index + concurrency).map((task) => task()))));
-  }
+  await runSequentially(chunks(tasks, concurrency), async (batch) => {
+    results.push(...(await Promise.all(batch.map((task) => task()))));
+  });
   return results;
 }
 

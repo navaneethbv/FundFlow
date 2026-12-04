@@ -1,4 +1,5 @@
 import { chunkValues } from "@/lib/postgrest-limits";
+import { runSequentially } from "@/lib/async";
 import { accountDisplayLabel } from "@/lib/account-label";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -234,7 +235,7 @@ async function loadJoinRows(
   userId: string | undefined,
 ): Promise<JoinRow[]> {
   const rows: JoinRow[] = [];
-  for (const chunk of chunkValues(streamIds)) {
+  await runSequentially(chunkValues(streamIds), async (chunk) => {
     const chunkRows = await loadPagedRows<JoinRow>(
       (from, to) => {
         let query = supabase
@@ -250,7 +251,7 @@ async function loadJoinRows(
       "recurring_stream_transactions",
     );
     rows.push(...chunkRows);
-  }
+  });
   return rows;
 }
 
@@ -260,7 +261,7 @@ async function loadTransactionDates(
   userId: string | undefined,
 ): Promise<Map<string, TransactionDateRow>> {
   const dates = new Map<string, TransactionDateRow>();
-  for (const chunk of chunkValues(transactionIds)) {
+  await runSequentially(chunkValues(transactionIds), async (chunk) => {
     let query = supabase
       .from("transactions")
       .select("id,date,amount,account_id,user_id")
@@ -271,7 +272,7 @@ async function loadTransactionDates(
     const result = await query;
     assertRecurringQuery("transactions", result);
     for (const row of (result.data ?? []) as TransactionDateRow[]) dates.set(row.id, row);
-  }
+  });
   return dates;
 }
 

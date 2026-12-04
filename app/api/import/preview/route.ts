@@ -23,6 +23,7 @@ import { badRequest, errorResponse, requireUser } from "@/lib/http";
 import { createServiceClient } from "@/lib/supabase/service";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { IN_FILTER_CHUNK_SIZE } from "@/lib/postgrest-limits";
+import { chunkArray, runSequentially } from "@/lib/async";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS = 20_000;
@@ -138,15 +139,15 @@ async function resolveSourceAccountMappings(
 ): Promise<Record<string, { account_id?: string; manual_account_id?: string }>> {
   if (sourceAccounts.length === 0) return {};
   const mappings: Array<Record<string, unknown>> = [];
-  for (let index = 0; index < sourceAccounts.length; index += IN_FILTER_CHUNK_SIZE) {
+  await runSequentially(chunkArray(sourceAccounts, IN_FILTER_CHUNK_SIZE), async (chunk) => {
     const { data, error } = await supabase
       .from("import_source_account_mappings")
       .select("source_account, account_id, manual_account_id")
-      .in("source_account", sourceAccounts.slice(index, index + IN_FILTER_CHUNK_SIZE))
+      .in("source_account", chunk)
       .eq("user_id", userId);
     if (error) throw error;
     mappings.push(...((data ?? []) as Array<Record<string, unknown>>));
-  }
+  });
   return Object.fromEntries(
     mappings.map((mapping) => [mapping.source_account as string, {
       ...(mapping.account_id ? { account_id: mapping.account_id as string } : {}),
@@ -209,14 +210,14 @@ async function stagePreviewRows(
 ): Promise<Array<Record<string, unknown>>> {
   const insertedRows: Array<Record<string, unknown>> = [];
   try {
-    for (let index = 0; index < stagedRows.length; index += DATABASE_CHUNK_SIZE) {
+    await runSequentially(chunkArray(stagedRows, DATABASE_CHUNK_SIZE), async (chunk) => {
       const { data, error } = await service
         .from("import_review_rows")
-        .insert(stagedRows.slice(index, index + DATABASE_CHUNK_SIZE))
+        .insert(chunk)
         .select("id, date, description, amount, source_account, row_index, status");
       if (error) throw error;
       insertedRows.push(...((data ?? []) as Array<Record<string, unknown>>));
-    }
+    });
     return insertedRows;
   } catch (stagingError) {
     const { error: cleanupError } = await service

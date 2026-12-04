@@ -385,11 +385,11 @@ async function linkBulkTransfers(
   const results = new Array<BulkTransferResult>(transfers.length);
   let nextIndex = 0;
 
-  async function worker() {
-    while (nextIndex < transfers.length) {
-      const index = nextIndex++;
-      results[index] = await linkBulkTransferCandidate(supabase, userId, transfers[index]);
-    }
+  async function worker(): Promise<void> {
+    if (nextIndex >= transfers.length) return;
+    const index = nextIndex++;
+    results[index] = await linkBulkTransferCandidate(supabase, userId, transfers[index]);
+    return worker();
   }
 
   await Promise.all(Array.from({ length: workers }, worker));
