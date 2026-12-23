@@ -40,7 +40,7 @@ jobs:
           PLAID_TOKEN_ENC_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 
       - name: Scan
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         with:
           # sonar-scanner-cli 8.x tries to provision its own JRE from
           # api.sonarcloud.io/analysis/jres when it judges the embedded JRE
