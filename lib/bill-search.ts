@@ -3,8 +3,12 @@ import { accountDisplayLabel } from "@/lib/account-label";
 import { normalizeLedgerAmount, sanitizeLedgerSearch } from "@/lib/ledger-query";
 import { titleCase } from "@/lib/format";
 
-/** Enough to find one bill; the full ledger is the place for a long list. */
+/** Fetch one extra row to detect another page without a count query. */
 export const BILL_SEARCH_LIMIT = 50;
+export function parseBillPage(value: string): number {
+  return /^[1-9]\d{0,6}$/.test(value) ? Number(value) : 1;
+}
+
 const MAX_QUERY_LENGTH = 80;
 const MIN_TEXT_LENGTH = 2;
 
@@ -21,7 +25,10 @@ export type BillQuery =
 export function parseBillQuery(raw: string | null | undefined): BillQuery {
   const trimmed = (raw ?? "").trim().slice(0, MAX_QUERY_LENGTH);
   if (!trimmed) return { kind: "empty" };
-  const money = trimmed.replace(/^\$\s*/, "").replaceAll(",", "");
+  const input = trimmed.replace(/^\$\s*/, "");
+  const money = /^\d{1,3}(?:,\d{3}){1,3}(?:\.\d{1,2})?$/.test(input)
+    ? input.replaceAll(",", "")
+    : input;
   const amount = normalizeLedgerAmount(money);
   if (amount) return { kind: "amount", amount };
   const term = sanitizeLedgerSearch(trimmed);
@@ -69,6 +76,7 @@ type AccountRow = { id: string; name: string | null; mask: string | null; type: 
 type ManualAccountRow = { id: string; name: string | null; account_type: string | null };
 
 export interface BillSearchOptions {
+  page?: number;
   /** Reads Plaid's time columns; only once their migration is applied. */
   includeTime: boolean;
   /** Joins manual-account names; only where `manual_account_id` exists. */
@@ -187,10 +195,11 @@ export async function searchBills(
   request = query.kind === "amount"
     ? request.or(`amount.eq.${query.amount},amount.eq.-${query.amount}`)
     : request.or(`merchant_name.ilike.%${query.term}%,name.ilike.%${query.term}%`);
+  const offset = ((options.page ?? 1) - 1) * BILL_SEARCH_LIMIT;
   const { data, error } = await request
     .order("date", { ascending: false })
     .order("id", { ascending: true })
-    .limit(BILL_SEARCH_LIMIT + 1);
+    .range(offset, offset + BILL_SEARCH_LIMIT);
   if (error) throw error;
   const rows = (data ?? []) as unknown as BillRow[];
   const page = rows.slice(0, BILL_SEARCH_LIMIT);
