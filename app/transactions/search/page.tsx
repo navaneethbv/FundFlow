@@ -96,6 +96,31 @@ function BillCard({ bill, timeZone, timesEnabled }: Readonly<{ bill: BillMatch; 
   );
 }
 
+function BillPagination({ raw, page, hasMatches, truncated }: Readonly<{
+  raw: string;
+  page: number;
+  hasMatches: boolean;
+  truncated: boolean;
+}>) {
+  const pageLink = (number: number) => ({
+    pathname: "/transactions/search",
+    query: { q: raw, page: number },
+  });
+  return (
+    <nav aria-label="Bill search pages" className="flex flex-wrap items-center justify-center gap-3">
+      {page > 1 && (
+        <ButtonLink prefetch={false} href={pageLink(hasMatches ? page - 1 : 1)}>
+          {hasMatches ? "Newer matches" : "First page"}
+        </ButtonLink>
+      )}
+      <span className="text-sm text-muted">Page {page}</span>
+      {truncated && (
+        <ButtonLink prefetch={false} href={pageLink(page + 1)}>Older matches</ButtonLink>
+      )}
+    </nav>
+  );
+}
+
 export default async function BillSearchPage({ searchParams }: Readonly<PageProps>) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -104,10 +129,6 @@ export default async function BillSearchPage({ searchParams }: Readonly<PageProp
   const params = await searchParams;
   const raw = firstSearchParamOrEmpty(params.q);
   const page = parseBillPage(firstSearchParamOrEmpty(params.page));
-  const pageLink = (number: number) => ({
-    pathname: "/transactions/search",
-    query: { q: raw, page: number },
-  });
   const query = parseBillQuery(raw);
   const timesEnabled = isFeatureEnabled("transactionTimes");
 
@@ -194,17 +215,7 @@ export default async function BillSearchPage({ searchParams }: Readonly<PageProp
           </ul>
         )}
         {!searchError && query.kind !== "empty" && (page > 1 || truncated) && (
-          <nav aria-label="Bill search pages" className="flex flex-wrap items-center justify-center gap-3">
-            {page > 1 && (
-              <ButtonLink prefetch={false} href={pageLink(matches.length ? page - 1 : 1)}>
-                {matches.length ? "Newer matches" : "First page"}
-              </ButtonLink>
-            )}
-            <span className="text-sm text-muted">Page {page}</span>
-            {truncated && (
-              <ButtonLink prefetch={false} href={pageLink(page + 1)}>Older matches</ButtonLink>
-            )}
-          </nav>
+          <BillPagination raw={raw} page={page} hasMatches={matches.length > 0} truncated={truncated} />
         )}
       </div>
     </AppShell>
