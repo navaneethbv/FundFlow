@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  currencySymbol,
+  UNKNOWN_CURRENCY,
   formatCurrency,
   gainLossColor,
   inflowMarker,
@@ -193,5 +195,11 @@ describe("hoursSince and daysSince", () => {
 
     expect(daysSince(threeDaysAgo)).toBe(3);
     expect(daysSince(null)).toBeNull();
+  });
+});
+
+describe("currencySymbol", () => {
+  it.each([["USD", "$"], ["EUR", "€"], [UNKNOWN_CURRENCY, ""], ["not a code", "not a code"]])("%s", (currency, symbol) => {
+    expect(currencySymbol(currency)).toBe(symbol);
   });
 });

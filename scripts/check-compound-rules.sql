@@ -21,12 +21,12 @@ do $$ declare rows jsonb; result integer; begin
  begin
   perform public.apply_compound_rule_run('71000000-0000-0000-0000-000000000002',null,rows);
   raise exception 'Foreign write accepted';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  rows := jsonb_set(rows,'{0,annotationVersion}','"2000-01-01T00:00:00Z"');
  begin
   perform public.apply_compound_rule_run('71000000-0000-0000-0000-000000000001',null,rows);
   raise exception 'Stale annotation overwritten';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  assert not has_function_privilege('authenticated','public.apply_compound_rule_run(uuid,uuid,jsonb)','execute'), 'Client may call rule writer';
  assert not has_column_privilege('authenticated','public.merchant_rules','conditions','insert'), 'Client may bypass condition validation';
  assert not has_column_privilege('authenticated','public.transaction_annotations','rule_actions','update'), 'Client may forge effects';

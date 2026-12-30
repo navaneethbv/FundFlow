@@ -49,7 +49,7 @@ describe("POST /api/portfolio-lookthrough", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it.each([["P0002", 404], ["40001", 409], ["22023", 400], ["XX000", 500]])("maps %s safely", async (code, status) => {
+  it.each([["P0002", 404], ["40001", 409], ["PT409", 409], ["22023", 400], ["XX000", 500]])("maps %s safely", async (code, status) => {
     mocks.rpc.mockResolvedValue({ error: { code } });
     expect((await POST(request())).status).toBe(status);
     expect(mocks.audit).not.toHaveBeenCalled();

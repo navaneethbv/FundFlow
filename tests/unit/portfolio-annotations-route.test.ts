@@ -25,7 +25,7 @@ it("bounds and validates requests", async () => {
   expect((await POST(request(null))).status).toBe(400); expect((await POST(request({ text: "x".repeat(9000) }))).status).toBe(413);
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
-it.each([["P0002", 404], ["40001", 409], ["23505", 409], ["XX000", 500]])("maps %s without exposing internals", async (code, status) => {
+it.each([["P0002", 404], ["40001", 409], ["PT409", 409], ["23505", 409], ["XX000", 500]])("maps %s without exposing internals", async (code, status) => {
   mocks.rpc.mockResolvedValue({ error: { code } }); expect((await POST(request())).status).toBe(status); expect(mocks.audit).not.toHaveBeenCalled();
 });
 it("supports explicit reset and rejects missing or thrown results", async () => {

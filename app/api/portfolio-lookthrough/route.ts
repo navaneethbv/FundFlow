@@ -6,6 +6,7 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { parsePortfolioLookthroughInput } from "@/lib/portfolio-lookthrough-input";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getClientIp, writeAudit } from "@/lib/audit";
+import { isConflictError } from "@/lib/db-conflict";
 
 export async function POST(request: Request) {
   const auth = await requireUser();
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       p_data: input.data,
     });
     if (error?.code === "P0002") return NextResponse.json({ error: "Owned holding not found" }, { status: 404 });
-    if (error?.code === "40001") return NextResponse.json({ error: "Holding changed. Reload before saving." }, { status: 409 });
+    if (isConflictError(error)) return NextResponse.json({ error: "Holding changed. Reload before saving." }, { status: 409 });
     if (error?.code === "22023") return badRequest("Enter conserving constituent weights and a valid as-of date.");
     if (error) throw error;
     if (!Number.isInteger(data)) throw new Error("Look-through save returned no version");

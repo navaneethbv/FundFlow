@@ -10,6 +10,7 @@ import {
   validateReviewBatchPayload,
   type TransactionReviewResult,
 } from "@/lib/transaction-review";
+import { isConflictError } from "@/lib/db-conflict";
 
 /**
  * Map a Postgres error from the atomic RPC to an HTTP response. Returns null
@@ -25,7 +26,7 @@ function rpcErrorResponse(error: { code?: string; message?: string }): NextRespo
   }
 
   // Stale version, newly pending entry, or new exclusion.
-  if (error.code === "40001" || error.message?.includes("REVIEW_STATE_CHANGED")) {
+  if (isConflictError(error) || error.message?.includes("REVIEW_STATE_CHANGED")) {
     return NextResponse.json(
       {
         error: "These transactions changed. Review the updated entries before trying again.",

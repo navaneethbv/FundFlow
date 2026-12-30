@@ -65,6 +65,18 @@ export function formatCurrency(
   }
 }
 
+/** "$" for USD: the prefix beside an editable amount. Empty when the currency is unknown. */
+export function currencySymbol(currency: string): string {
+  if (currency === UNKNOWN_CURRENCY) return "";
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+      .formatToParts(0)
+      .find((part) => part.type === "currency")?.value ?? currency;
+  } catch {
+    return currency;
+  }
+}
+
 /** Joining words that stay lowercase inside a label ("Food and Drink"). */
 const TITLE_CASE_MINOR_WORDS = new Set(["a", "an", "and", "for", "of", "or", "the"]);
 /** Account-type initialisms that read wrong title-cased ("Ira", "Hsa"). */

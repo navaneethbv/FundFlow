@@ -54,6 +54,14 @@ beforeEach(() => {
   flags.add("ruleRunHistory");
 });
 describe("compound rule service", () => {
+  it("splits annotation lookups so a full range fits in the request URL", async () => {
+    const rows = Array.from({ length: 450 }, (_, index) => ({ id: `t${index}`, amount: 5, updated_at: "v" }));
+    const db = clientStub({ transactions: { data: rows }, transaction_annotations: { data: [] }, accounts: { data: [] } });
+    expect(await loadRuleCandidates(client(db), "owner", { start: "2026-01-01", end: "2026-12-31" })).toHaveLength(450);
+    const lists = db.callsOn("transaction_annotations").filter((call) => call.method === "in").map((call) => call.args[1] as string[]);
+    expect(lists.length).toBeGreaterThan(1);
+    expect(lists.flat()).toHaveLength(450);
+  });
   it("loads owner rules in creation order with a hard count limit", async () => {
     const db = clientStub({ merchant_rules: { data: [rule()] } });
     expect(await loadRules(client(db), "owner")).toEqual([rule()]);

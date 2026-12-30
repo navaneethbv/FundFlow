@@ -3,6 +3,7 @@ import {
   isEligibleForReview,
   MAX_REVIEW_BATCH_SIZE,
   validateReviewBatchPayload,
+  ledgerSelection,
 } from "@/lib/transaction-review";
 
 describe("lib/transaction-review", () => {
@@ -215,5 +216,17 @@ describe("lib/transaction-review", () => {
       expect(isEligibleForReview({ pending: false, excludedDuplicate: false })).toBe(true);
       expect(isEligibleForReview({})).toBe(true);
     });
+  });
+});
+
+describe("ledgerSelection", () => {
+  it.each([
+    [true, true, "all", "bulk"],
+    [true, true, "needs_review", "review"],
+    [true, false, "all", "review"],
+    [false, true, "all", "bulk"],
+    [false, false, "all", null],
+  ] as const)("review %s, bulk %s, filter %s shows %s", (reviewEnabled, bulkEditEnabled, reviewFilter, expected) => {
+    expect(ledgerSelection({ reviewEnabled, bulkEditEnabled, reviewFilter })).toBe(expected);
   });
 });

@@ -8,6 +8,7 @@ import { resolveViewerToday } from "@/lib/report-period";
 import { createServiceClient } from "@/lib/supabase/service";
 import { invalidateDashboardCache } from "@/lib/dashboard-cache";
 import { getClientIp, writeAudit } from "@/lib/audit";
+import { isConflictError } from "@/lib/db-conflict";
 
 export async function POST(request: Request) {
   if (!manualAssetsEnabled()) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       p_user_id: auth.user.id, p_input: input, p_today: today,
     });
     if (error?.code === "P0002") return NextResponse.json({ error: "Asset not found" }, { status: 404 });
-    if (error?.code === "40001") return NextResponse.json({ error: "Asset changed. Reload before saving." }, { status: 409 });
+    if (isConflictError(error)) return NextResponse.json({ error: "Asset changed. Reload before saving." }, { status: 409 });
     if (error?.code === "22023") return badRequest("Check the valuation date and growth assumptions.");
     if (error) throw error;
     if (typeof data !== "string") throw new Error("Asset save returned no id");

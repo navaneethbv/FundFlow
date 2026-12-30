@@ -102,7 +102,7 @@ begin
   begin
     perform public.save_reconciliation_atomic('11000000-0000-0000-0000-000000000001','manual','22000000-0000-0000-0000-000000000001','2026-10-31',780,null,null,array['33000000-0000-0000-0000-000000000002','33000000-0000-0000-0000-000000000003']::uuid[],revision,'55000000-0000-0000-0000-000000000002',false);
     raise exception 'Stale preview accepted';
-  exception when serialization_failure then null; end;
+  exception when sqlstate 'PT409' then null; end;
   r:=public.save_reconciliation_atomic('11000000-0000-0000-0000-000000000001','manual','22000000-0000-0000-0000-000000000001','2026-10-31',780,null,null,array['33000000-0000-0000-0000-000000000002','33000000-0000-0000-0000-000000000003']::uuid[],s->>'revision','55000000-0000-0000-0000-000000000002',false);
   assert (r->>'difference')::numeric=0, 'Carry-forward statement did not balance';
   s:=private.reconciliation_state('11000000-0000-0000-0000-000000000001','manual','22000000-0000-0000-0000-000000000002','2026-09-30','2026-09-01',500);

@@ -31,7 +31,7 @@ it("bounds bodies and rejects malformed input", async () => {
   expect((await POST(request({ ...body, name: "x".repeat(17000) }))).status).toBe(413);
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
-it.each([["P0002", 404], ["40001", 409], ["22023", 400], ["XX000", 500]])("maps %s safely", async (code, status) => {
+it.each([["P0002", 404], ["40001", 409], ["PT409", 409], ["22023", 400], ["XX000", 500]])("maps %s safely", async (code, status) => {
   mocks.rpc.mockResolvedValue({ data: null, error: { code } });
   expect((await POST(request())).status).toBe(status); expect(mocks.audit).not.toHaveBeenCalled();
 });

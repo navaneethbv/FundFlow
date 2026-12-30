@@ -4,6 +4,8 @@ import { errorResponse, requireUser } from "@/lib/http";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createServiceClient } from "@/lib/supabase/service";
 
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
@@ -14,6 +16,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await context.params;
+    if (!UUID.test(id)) return NextResponse.json({ error: "Statement not found" }, { status: 404 });
     const { data: statement, error: loadError } = await auth.supabase
       .from("account_statements")
       .select("id,storage_path")

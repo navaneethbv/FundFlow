@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { invalidateDashboardCache } from "@/lib/dashboard-cache";
 import { writeAudit, getClientIp } from "@/lib/audit";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { isConflictError } from "@/lib/db-conflict";
 import { badRequest, errorResponse, requireUser } from "@/lib/http";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -105,6 +106,9 @@ export async function POST(request: NextRequest) {
     await writeAudit({ userId: user.id, action: "transaction_bulk_edit", metadata: { action, count: ownedIds.length }, ip: getClientIp(request) });
     return NextResponse.json({ updated: ownedIds.length });
   } catch (error) {
+    if (isConflictError(error as { code?: string } | null)) {
+      return NextResponse.json({ error: "These transactions changed. Reload before trying again." }, { status: 409 });
+    }
     return errorResponse("transactions.bulk-edit", error);
   }
 }

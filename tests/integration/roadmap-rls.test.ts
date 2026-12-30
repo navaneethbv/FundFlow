@@ -147,7 +147,13 @@ suite("roadmap feature RLS", () => {
   });
 
   it("isolates import review batches and rows", async () => {
-    const { data: batch, error: batchError } = await clientA
+    // Import review rows are server-written: owners can read, never insert.
+    const { error: directError } = await clientA
+      .from("import_review_batches")
+      .insert({ user_id: idA, file_name: "direct.csv", status: "pending" });
+    expect(directError?.code).toBe("42501");
+
+    const { data: batch, error: batchError } = await admin
       .from("import_review_batches")
       .insert({
         user_id: idA,
@@ -159,7 +165,7 @@ suite("roadmap feature RLS", () => {
 
     expect(batchError).toBeNull();
 
-    const { error: rowError } = await clientA.from("import_review_rows").insert({
+    const { error: rowError } = await admin.from("import_review_rows").insert({
       user_id: idA,
       batch_id: batch!.id,
       row_hash: `row-${stamp}`,
@@ -171,6 +177,8 @@ suite("roadmap feature RLS", () => {
     });
     expect(rowError).toBeNull();
 
+    const { data: ownRows } = await clientA.from("import_review_rows").select("id");
+    expect(ownRows ?? []).toHaveLength(1);
     const { data: otherBatches } = await clientB.from("import_review_batches").select("id");
     const { data: otherRows } = await clientB.from("import_review_rows").select("id");
     expect(otherBatches ?? []).toHaveLength(0);

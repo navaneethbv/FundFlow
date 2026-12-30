@@ -143,3 +143,19 @@ export function validateReviewBatchPayload(
     },
   };
 }
+
+/** Which feature owns the one checkbox each ledger row can show. */
+export type LedgerSelection = "review" | "bulk" | null;
+
+/**
+ * Review and bulk edit both select rows. Showing both put two checkboxes on
+ * every row, so the review views use review selection and the rest use bulk edit.
+ */
+export function ledgerSelection({ reviewEnabled, bulkEditEnabled, reviewFilter }: Readonly<{
+  reviewEnabled: boolean;
+  bulkEditEnabled: boolean;
+  reviewFilter: string;
+}>): LedgerSelection {
+  if (reviewEnabled && (reviewFilter !== "all" || !bulkEditEnabled)) return "review";
+  return bulkEditEnabled ? "bulk" : null;
+}

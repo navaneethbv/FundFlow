@@ -61,7 +61,7 @@ import {
   TransactionReviewBulkStrip,
   TransactionReviewFeedback,
 } from "@/components/transactions/TransactionReviewControls";
-import { isEligibleForReview } from "@/lib/transaction-review";
+import { isEligibleForReview, ledgerSelection } from "@/lib/transaction-review";
 import { resolveViewerToday } from "@/lib/report-period";
 
 /**
@@ -249,6 +249,11 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
   const transactionsParityEnabled = isFeatureEnabled("transactionsParity");
   const transactionDetailsEnabled = isFeatureEnabled("transactionDetails");
   const state = enabledLedgerQuery(params);
+  const selection = ledgerSelection({
+    reviewEnabled: transactionReviewEnabled,
+    bulkEditEnabled: isFeatureEnabled("bulkEdit"),
+    reviewFilter: state.review,
+  });
   const { month, day, accountId, q, page, flow, accountType } = state;
   const visibleColumns = state.columns;
   const columnsAreDefault = !state.columnsSubmitted;
@@ -550,7 +555,7 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
               <LedgerSummary rows={rows} total={total} page={page} />
             </details>
             <Panel padding="none" className="min-w-0">
-              {transactionReviewEnabled && (
+              {selection === "review" && (
                 <TransactionReviewBulkStrip
                   eligibleRows={rows
                     .filter((t) => reviewRowEligible(t, excludedDuplicateIds.has(t.id)))
@@ -563,8 +568,8 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
               <LedgerKeyboardNavigation enabled={isFeatureEnabled("ledgerKeyboardNavigation")}>
               <TableToolbar
                 bulkTagBar={<BulkTagBar transactionIds={rows.map((t) => t.id)} />}
-                bulkEditBar={<BulkEditBar enabled={isFeatureEnabled("bulkEdit")} />}
-                bulkEditEnabled={isFeatureEnabled("bulkEdit")}
+                bulkEditBar={<BulkEditBar enabled={selection === "bulk"} />}
+                bulkEditEnabled={selection === "bulk"}
                 sortMenu={<TransactionSortMenu key="sort" field={state.sort} direction={state.direction} entries={queryEntries} />}
                 columnsMenu={
                   transactionsParityEnabled ? (
@@ -577,18 +582,19 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
                   rows={cardRows}
                   dayGroups={showDayGroups ? dayGroups : null}
                   reviewEnabled={transactionReviewEnabled}
-                  bulkEditEnabled={isFeatureEnabled("bulkEdit")}
+                  selection={selection}
                   undoEnabled={isFeatureEnabled("undoToasts")}
                 />
               </div>
-              <div className="hidden overflow-x-auto sm:block">
+              {/* relative: keeps the rows' visually hidden labels inside this scroller. */}
+              <div className="relative hidden overflow-x-auto sm:block">
                 <table className="w-full text-base">
                   <thead className="sticky top-0 z-10 bg-panel-2">
                     <tr className="border-b border-panel-border text-left text-sm text-muted tabular-nums">
-                      {isFeatureEnabled("bulkEdit") && (
+                      {selection === "bulk" && (
                         <th className="w-10 px-3 py-3 text-center"><span className="sr-only">Bulk select</span></th>
                       )}
-                      {transactionReviewEnabled && (
+                      {selection === "review" && (
                         <th className="w-10 px-3 py-3 text-center">
                           <span className="sr-only">Select for review</span>
                         </th>
@@ -633,7 +639,7 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
                           reviewVersion={t.review_version != null ? String(t.review_version) : null}
                           reviewEligible={eligible}
                           reviewStateMissing={Boolean(t.review_state_missing)}
-                          bulkEditEnabled={isFeatureEnabled("bulkEdit")}
+                          selection={selection}
                           keyboardEnabled={isFeatureEnabled("ledgerKeyboardNavigation")}
                           undoEnabled={isFeatureEnabled("undoToasts")}
                         />

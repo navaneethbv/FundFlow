@@ -1,8 +1,11 @@
+import { withWebhookWork } from "../fixtures/webhook-after";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
-import { POST as plaidWebhookPost } from "@/app/api/plaid/webhook/route";
+import { POST as routePost } from "@/app/api/plaid/webhook/route";
 import { NextRequest } from "next/server";
 import { storeItem } from "@/lib/plaid-service";
+
+const plaidWebhookPost = withWebhookWork(routePost);
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY;
@@ -156,8 +159,10 @@ suite("plaid webhook integration", () => {
 
   it("updates item status on ITEM lifecycle webhooks", async () => {
     const codes = [
-      { code: "ERROR", expectedStatus: "error", expectedError: "ITEM_LOGIN_REQUIRED" },
+      // An expiry notice only applies to a working item: it must not hide an error.
       { code: "PENDING_EXPIRATION", expectedStatus: "active", expectedError: "PENDING_EXPIRATION" },
+      { code: "ERROR", expectedStatus: "error", expectedError: "ITEM_LOGIN_REQUIRED" },
+      { code: "PENDING_EXPIRATION", expectedStatus: "error", expectedError: "ITEM_LOGIN_REQUIRED" },
       { code: "LOGIN_REPAIRED", expectedStatus: "active", expectedError: null },
       { code: "USER_PERMISSION_REVOKED", expectedStatus: "disconnected", expectedError: "USER_PERMISSION_REVOKED" },
     ];

@@ -10,7 +10,7 @@ import type { CumulativeSpendDay } from "@/lib/dashboard";
 function axisFormatter(currency: string) {
   const formatter = new Intl.NumberFormat("en-US", {
     ...(/^[A-Z]{3}$/.test(currency) ? { style: "currency", currency } : {}),
-    notation: "compact", maximumFractionDigits: 1,
+    notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1,
   });
   return (value: number) => formatter.format(value);
 }

@@ -28,7 +28,7 @@ begin
  begin
   perform public.resolve_balance_quality_review(u,review_id,gen_random_uuid(),'accepted');
   raise exception 'Stale version accepted';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  perform public.resolve_balance_quality_review(u,review_id,first_version,'carried');
  perform public.resolve_balance_quality_review(u,review_id,first_version,'carried');
  assert (select current_balance=8000 from public.account_balance_snapshots where id=current_id), 'Decision rewrote raw balance';
@@ -36,18 +36,18 @@ begin
  begin
   perform public.resolve_balance_quality_review(u,review_id,first_version,'accepted');
   raise exception 'Resolved decision overwritten';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  assert public.record_balance_quality_review(u,current_id,'2026-10-01T12:00:00Z',prior,'{balance_jump}')=review_id, 'Replay duplicates review';
  assert (select count(*)=1 from public.balance_quality_reviews where snapshot_id=current_id), 'Replay duplicates rows';
  update public.account_balance_snapshots set current_balance=10000,captured_at='2026-10-01T13:00:00Z' where id=current_id;
  begin
   perform public.resolve_balance_quality_review(u,review_id,first_version,'carried');
   raise exception 'Changed raw observation accepted';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  begin
   perform public.record_balance_quality_review(u,current_id,'2026-10-01T12:00:00Z',prior,'{balance_jump}');
   raise exception 'Stale job accepted';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  perform public.record_balance_quality_review(u,current_id,'2026-10-01T13:00:00Z',prior,'{balance_jump}');
  assert (select count(*)=2 from public.balance_quality_reviews where snapshot_id=current_id), 'Decision history lost';
  assert (select superseded_at is not null from public.balance_quality_reviews where id=review_id), 'Old decision still active';

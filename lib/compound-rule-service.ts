@@ -1,3 +1,4 @@
+import { chunkValues } from "@/lib/postgrest-limits";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import {
@@ -47,6 +48,14 @@ export async function loadRules(
     throw new Error("At most 100 rules may be evaluated at once");
   return (data ?? []) as StoredCompoundRule[];
 }
+/** The chosen range holds more rows than one run may evaluate. */
+export class RuleRangeTooLargeError extends Error {
+  constructor() {
+    super("More than 500 transactions; choose a shorter date range");
+    this.name = "RuleRangeTooLargeError";
+  }
+}
+
 export async function loadRuleCandidates(
   reader: SupabaseClient,
   userId: string,
@@ -69,25 +78,25 @@ export async function loadRuleCandidates(
   const { data, error } = await query;
   if (error) throw error;
   if ((data?.length ?? 0) > 500)
-    throw new Error("More than 500 transactions; choose a shorter date range");
+    throw new RuleRangeTooLargeError();
   if (!data?.length) return [];
-  const [annotations, accounts] = await Promise.all([
-    reader
-      .from("transaction_annotations")
-      .select(
-        "transaction_id,note,tags,display_category,rule_actions,updated_at",
-      )
-      .eq("user_id", userId)
-      .in(
-        "transaction_id",
-        data.map((row) => row.id),
-      ),
+  // The ids travel in the request URL, so a full range has to be split.
+  const [annotationPages, accounts] = await Promise.all([
+    Promise.all(chunkValues(data.map((row) => row.id as string)).map((chunk) =>
+      reader
+        .from("transaction_annotations")
+        .select(
+          "transaction_id,note,tags,display_category,rule_actions,updated_at",
+        )
+        .eq("user_id", userId)
+        .in("transaction_id", chunk),
+    )),
     reader.from("accounts").select("id,name").eq("user_id", userId).limit(1000),
   ]);
-  if (annotations.error) throw annotations.error;
+  for (const page of annotationPages) if (page.error) throw page.error;
   if (accounts.error) throw accounts.error;
   const byId = new Map(
-    (annotations.data ?? []).map((row) => [row.transaction_id, row]),
+    annotationPages.flatMap((page) => page.data ?? []).map((row) => [row.transaction_id, row]),
   );
   const accountNames = new Map(
     (accounts.data ?? []).map((row) => [row.id, row.name]),
