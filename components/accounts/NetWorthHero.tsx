@@ -124,7 +124,7 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
                       stroke={`var(--viz-${seriesIndex + 1})`}
                       strokeWidth={2}
                     >
-                      <title>{series[index]?.estimated ? "Estimate" : currency} · {series[index]?.date}</title>
+                      <title>{`${series[index]?.estimated ? "Estimate" : currency}: ${series[index]?.date}`}</title>
                     </circle>
                   ) : null,
                 )}
