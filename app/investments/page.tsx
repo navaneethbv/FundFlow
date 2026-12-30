@@ -14,6 +14,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import Panel from "@/components/ui/Panel";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { formatCurrency, gainLossColor, inflowMarker } from "@/lib/format";
+import { formatDate } from "@/lib/format-date";
 import {
   computeTimeWeightedReturn,
   hasSufficientPerformanceData,
@@ -21,7 +22,7 @@ import {
 import {
   buildInvestmentsPage,
   buildInvestmentAccountCoverage,
-  externalFlowsFromTransactions,
+  portfolioExternalFlows,
 } from "@/lib/investments";
 import {
   loadHoldingAccountOptions,
@@ -99,8 +100,11 @@ export default async function InvestmentsPage() {
       </p>
     </Panel>
   ) : null;
+  // The change is between the two newest valuations, which are not always today
+  // and yesterday: say which date it is measured from.
+  const previousValuation = page.balanceHistory.at(-2)?.date;
   const currency = "USD"; // Households and Plaid both settle on USD today; see lib/format's UNKNOWN_CURRENCY fallback elsewhere.
-  const externalFlows = externalFlowsFromTransactions(investmentTransactions);
+  const externalFlows = portfolioExternalFlows(holdings, snapshots, investmentTransactions);
   const returns = hasSufficientPerformanceData(page.balanceHistory)
     ? computeTimeWeightedReturn({
         valuations: page.balanceHistory,
@@ -180,7 +184,7 @@ export default async function InvestmentsPage() {
                   >
                     {inflowMarker(page.dayChange.amount)}
                     {formatCurrency(page.dayChange.amount, currency)} (
-                    {page.dayChange.pct.toFixed(1)}%) today
+                    {page.dayChange.pct.toFixed(1)}%){previousValuation && ` since ${formatDate(previousValuation)}`}
                   </span>
                 )}
               </span>

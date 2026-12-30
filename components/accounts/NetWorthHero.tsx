@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import Panel from "@/components/ui/Panel";
 import { linePath } from "@/lib/chart-utils";
 import { formatCurrency } from "@/lib/format";
@@ -145,6 +146,50 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
   );
 }
 
+const RANGE_DAYS = [7, 30, 90, 365];
+
+/**
+ * The page loads a bounded number of days, so a range inside that window only
+ * filters, while a longer one has to load a new page to have anything to show.
+ */
+function RangeSelect({ days, loadedDays, onDaysChange, onLoadRange, pending = false }: Readonly<{
+  days: number;
+  loadedDays: number;
+  onDaysChange: (days: number) => void;
+  onLoadRange?: (days: number) => void;
+  pending?: boolean;
+}>) {
+  return (
+    <select aria-label="Net worth history range" aria-busy={pending} disabled={pending} value={days}
+      onChange={event => {
+        const next = Number(event.target.value);
+        if (next > loadedDays && onLoadRange) onLoadRange(next);
+        else onDaysChange(next);
+      }}
+      className="min-h-11 rounded-field border border-panel-border bg-panel px-3 text-sm pointer-fine:min-h-9">
+      {RANGE_DAYS.filter(option => option <= loadedDays || onLoadRange).map(option => (
+        <option key={option} value={option}>Last {option} days</option>
+      ))}
+    </select>
+  );
+}
+
+function LoadingRangeSelect({ rangeHrefs, ...props }: Readonly<{
+  days: number;
+  loadedDays: number;
+  onDaysChange: (days: number) => void;
+  rangeHrefs: Record<number, string>;
+}>) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  return (
+    <RangeSelect {...props} pending={pending} onLoadRange={next => {
+      const href = rangeHrefs[next];
+      if (href) startTransition(() => { router.push(href, { scroll: false }); });
+    }} />
+  );
+}
+
 /**
  * The headline net-worth figure + trend chart, promoted out of the
  * "Balance sheet" card into its own hero above the fold — Monarch's own
@@ -157,11 +202,17 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
 export default function NetWorthHero({
   summary,
   historyStartsOn,
+  loadedDays = 365,
+  rangeHrefs,
 }: Readonly<{
   summary: Summary;
   historyStartsOn: string | null;
+  /** Days of history the server loaded for `summary`. */
+  loadedDays?: number;
+  /** Page URLs that load each longer range, keyed by days. */
+  rangeHrefs?: Record<number, string>;
 }>) {
-  const [days, setDays] = useState(0);
+  const [days, setDays] = useState(loadedDays);
   const primaryCurrency = summary.currencies[0];
   if (!primaryCurrency) return null;
 
@@ -173,14 +224,9 @@ export default function NetWorthHero({
 
   return (
     <Panel eyebrow="Net worth" action={
-      <select aria-label="Net worth history range" value={days} onChange={event => { setDays(Number(event.target.value)); }}
-        className="min-h-11 rounded-field border border-panel-border bg-panel px-3 text-sm pointer-fine:min-h-9">
-        <option value={7}>Last 7 days</option>
-        <option value={30}>Last 30 days</option>
-        <option value={90}>Last 90 days</option>
-        <option value={365}>Last 365 days</option>
-        <option value={0}>All history</option>
-      </select>
+      rangeHrefs
+        ? <LoadingRangeSelect days={days} loadedDays={loadedDays} onDaysChange={setDays} rangeHrefs={rangeHrefs} />
+        : <RangeSelect days={days} loadedDays={loadedDays} onDaysChange={setDays} />
     }>
       <p data-money className="metric-value text-4xl">
         {formatCurrency(netWorth, primaryCurrency)}

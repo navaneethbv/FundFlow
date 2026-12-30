@@ -352,16 +352,7 @@ describe("Coverage Boost: Repair and Investments", () => {
     const supabase = {
       from: vi.fn((table: string) => {
         if (table === "investment_transactions") {
-          return {
-            select: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                order: vi.fn().mockResolvedValue({
-                  data: [{ date: "2026-08-01", amount: 100, txn_subtype: "buy" }],
-                  error: null,
-                }),
-              }),
-            }),
-          };
+          return createQueryBuilder([{ date: "2026-08-01", amount: 100, txn_subtype: "buy" }]);
         }
         return createQueryBuilder([]);
       }),

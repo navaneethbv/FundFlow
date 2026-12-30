@@ -6,6 +6,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { detectRefundPairs, filterReviewDecisions } from "@/lib/transaction-quality";
 import { writeAudit } from "@/lib/audit";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { fetchAllRows } from "@/lib/paged-query";
 
 const WINDOW_DAYS = 14;
 const LOOKBACK_DAYS = 90;
@@ -33,23 +34,31 @@ export async function GET() {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
     const since = isoDaysAgo(LOOKBACK_DAYS);
-    const [{ data: txns }, { data: decisions }] = await Promise.all([
+    const [txns, decisions] = await Promise.all([
       // Own ledger only: pairing a charge against a household member's shared
       // refund would link two people's rows into one review decision.
-      supabase
-        .from("transactions")
-        .select("id, date, merchant_name, name, amount")
-        .eq("user_id", user.id)
-        .gte("date", since)
-        .limit(5000),
-      supabase
-        .from("transaction_review_decisions")
-        .select("subject_id, decision")
-        .eq("user_id", user.id)
-        .eq("kind", "refund"),
+      fetchAllRows<Record<string, unknown>>((from, to) =>
+        supabase
+          .from("transactions")
+          .select("id, date, merchant_name, name, amount")
+          .eq("user_id", user.id)
+          .gte("date", since)
+          .order("date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllRows<Record<string, unknown>>((from, to) =>
+        supabase
+          .from("transaction_review_decisions")
+          .select("subject_id, decision")
+          .eq("user_id", user.id)
+          .eq("kind", "refund")
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ]);
 
-    const ledger = (txns ?? []).map((row) => ({
+    const ledger = txns.map((row) => ({
       id: row.id as string,
       date: row.date as string,
       merchant: (row.merchant_name ?? row.name ?? "") as string,
@@ -63,7 +72,7 @@ export async function GET() {
       subjectId: `${pair.chargeId}:${pair.refundId}`,
       message: "",
     }));
-    const decisionRows = (decisions ?? []).map((row) => ({
+    const decisionRows = decisions.map((row) => ({
       kind: "refund" as const,
       subjectId: row.subject_id as string,
       decision: row.decision as "confirmed" | "dismissed",

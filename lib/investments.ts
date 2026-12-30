@@ -292,6 +292,11 @@ export interface InvestmentTransactionRow {
   date: string;
   amount: number; // Plaid sign: positive = debited from the account
   txnSubtype: string | null;
+  accountId?: string | null;
+  txnType?: string | null;
+  currency?: string | null; // null => the provider did not say
+  securityName?: string | null;
+  ticker?: string | null;
 }
 
 /**
@@ -344,16 +349,145 @@ function periodChangePctFor(
   return round2(((last - first) / first) * 100);
 }
 
-/** Portfolio total by distinct snapshot date, across every holding present that day. */
-function totalsByDate(snapshots: HoldingSnapshotRow[]): { date: string; value: number }[] {
-  const byDate = new Map<string, number>();
+/**
+ * One independently valued slice of the portfolio: a connected account, whose
+ * holdings are snapshotted together, or a single manual holding.
+ */
+interface ValueSeries {
+  accountId: string | null;
+  values: Map<string, number>;
+  firstDate: string;
+  lastDate: string;
+  /** Still held, so its last known value stays valid after its last snapshot. */
+  open: boolean;
+}
+
+/** Snapshot rows grouped into the slices that are synced (or typed) together. */
+function valueSeries(
+  holdings: HoldingJoinRow[],
+  snapshots: HoldingSnapshotRow[],
+): ValueSeries[] {
+  const holdingById = new Map(holdings.map((h) => [h.id, h]));
+  const keyFor = (h: HoldingJoinRow | undefined, holdingId: string) =>
+    h?.source === "plaid" && h.accountId ? `account:${h.accountId}` : `holding:${holdingId}`;
+  const openKeys = new Set(
+    holdings.filter((h) => h.isActive).map((h) => keyFor(h, h.id)),
+  );
+
+  const byKey = new Map<string, ValueSeries>();
   for (const s of snapshots) {
     if (s.value == null) continue;
-    byDate.set(s.snapshotDate, (byDate.get(s.snapshotDate) ?? 0) + s.value);
+    const holding = holdingById.get(s.holdingId);
+    const key = keyFor(holding, s.holdingId);
+    let series = byKey.get(key);
+    if (!series) {
+      series = {
+        accountId: holding?.accountId ?? holding?.manualAccountId ?? null,
+        values: new Map(),
+        firstDate: s.snapshotDate,
+        lastDate: s.snapshotDate,
+        open: openKeys.has(key),
+      };
+      byKey.set(key, series);
+    }
+    series.values.set(s.snapshotDate, (series.values.get(s.snapshotDate) ?? 0) + s.value);
+    if (s.snapshotDate < series.firstDate) series.firstDate = s.snapshotDate;
+    if (s.snapshotDate > series.lastDate) series.lastDate = s.snapshotDate;
   }
-  return [...byDate.entries()]
-    .map(([date, value]) => ({ date, value: round2(value) }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  return [...byKey.values()];
+}
+
+/**
+ * Every slice's value on every portfolio date, or null where it is not part of
+ * the portfolio. A slice with no snapshot that day keeps its last known value:
+ * one brokerage failing to sync must not read as that money disappearing.
+ */
+function carriedValues(series: ValueSeries[]): { dates: string[]; carried: (number | null)[][] } {
+  const dates = [...new Set(series.flatMap((s) => [...s.values.keys()]))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const carried = series.map((s) => {
+    let last: number | null = null;
+    return dates.map((date) => {
+      last = s.values.get(date) ?? last;
+      return date > s.lastDate && !s.open ? null : last;
+    });
+  });
+  return { dates, carried };
+}
+
+/** Portfolio total by distinct snapshot date. */
+function totalsByDate(
+  dates: string[],
+  carried: (number | null)[][],
+): { date: string; value: number }[] {
+  return dates.map((date, index) => ({
+    date,
+    value: round2(carried.reduce((sum, values) => sum + (values[index] ?? 0), 0)),
+  }));
+}
+
+/**
+ * Change between the two newest dates, over slices held on both. A newly linked
+ * account is not a gain and a closed one is not a loss.
+ */
+function latestDayChange(carried: (number | null)[][], dateCount: number): InvestmentsPage["dayChange"] {
+  if (dateCount < 2) return null;
+  let previous = 0;
+  let latest = 0;
+  for (const values of carried) {
+    const before = values[dateCount - 2];
+    const after = values[dateCount - 1];
+    if (before == null || after == null) continue;
+    previous += before;
+    latest += after;
+  }
+  previous = round2(previous);
+  latest = round2(latest);
+  if (previous === 0) return null;
+  return {
+    amount: round2(latest - previous),
+    pct: round2(((latest - previous) / previous) * 100),
+  };
+}
+
+/**
+ * External flows that match `balanceHistory`, for time-weighted return.
+ *
+ * Recorded deposits and withdrawals count only while their account is part of
+ * the valued history. An account joining or leaving that history moves its
+ * whole value in or out, which would otherwise be reported as performance.
+ */
+export function portfolioExternalFlows(
+  holdings: HoldingJoinRow[],
+  snapshots: HoldingSnapshotRow[],
+  transactions: InvestmentTransactionRow[],
+): { date: string; amount: number }[] {
+  const series = valueSeries(holdings, snapshots);
+  const { dates, carried } = carriedValues(series);
+  const flows: { date: string; amount: number }[] = [];
+  const windows = new Map<string, { from: string; to: string | null }[]>();
+
+  series.forEach((s, index) => {
+    const values = carried[index]!;
+    const start = dates.indexOf(s.firstDate);
+    if (start > 0) flows.push({ date: s.firstDate, amount: values[start]! });
+    const end = values.findIndex((value, i) => i > start && value === null);
+    if (end > 0) flows.push({ date: dates[end]!, amount: -values[end - 1]! });
+    if (s.accountId) {
+      const list = windows.get(s.accountId) ?? [];
+      list.push({ from: s.firstDate, to: end > 0 ? dates[end - 1]! : null });
+      windows.set(s.accountId, list);
+    }
+  });
+
+  const recorded = transactions.filter((t) => {
+    if (!t.accountId) return true;
+    return (windows.get(t.accountId) ?? []).some(
+      (w) => t.date > w.from && (w.to === null || t.date <= w.to),
+    );
+  });
+  return [...flows, ...externalFlowsFromTransactions(recorded)];
 }
 
 export function buildInvestmentsPage(
@@ -401,24 +535,13 @@ export function buildInvestmentsPage(
       changePct: r.periodChangePct as number,
     }));
 
-  const dates = totalsByDate(snapshots);
-  let dayChange: InvestmentsPage["dayChange"] = null;
-  if (dates.length >= 2) {
-    const latest = dates.at(-1)!;
-    const prev = dates.at(-2)!;
-    if (prev.value !== 0) {
-      dayChange = {
-        amount: round2(latest.value - prev.value),
-        pct: round2(((latest.value - prev.value) / prev.value) * 100),
-      };
-    }
-  }
+  const { dates, carried } = carriedValues(valueSeries(holdings, snapshots));
 
   return {
     total,
-    dayChange,
+    dayChange: latestDayChange(carried, dates.length),
     byClass,
     topMovers: movers.length > 0 ? movers : null,
-    balanceHistory: dates,
+    balanceHistory: totalsByDate(dates, carried),
   };
 }

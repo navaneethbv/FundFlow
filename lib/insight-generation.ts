@@ -5,6 +5,9 @@ import { loadGoalsPageData } from "@/lib/goals-data";
 import { generateInsights, type Insight } from "@/lib/insight-generators";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { addDays, parseDate } from "@/lib/date-utils";
+import { fetchAllRows } from "@/lib/paged-query";
+
+const ACTIVITY_LIMIT = 5_000;
 
 /** Caller supplies the cookie client for reads, or the cron's scoped service client. */
 export async function loadGeneratedInsights(
@@ -15,7 +18,7 @@ export async function loadGeneratedInsights(
   if (!isFeatureEnabled("insightGenerators")) return [];
   const month = today.slice(0, 7);
   const window = { ...monthWindow(month, 3), endExclusive: addDays(today, 1) };
-  const [projection, recurring, goals, accountsResult, activityResult] = await Promise.all([
+  const [projection, recurring, goals, accountsResult, activity] = await Promise.all([
     loadCanonicalProjection(supabase, {
       scope: { kind: "mine", ownerUserId: userId },
       window,
@@ -29,13 +32,14 @@ export async function loadGeneratedInsights(
       .select("id,name,type,current_balance,iso_currency_code,created_at")
       .eq("user_id", userId)
       .limit(1000),
-    supabase.from("transactions").select("account_id,date")
-      .eq("user_id", userId).gte("date", addDays(today, -60))
-      .lte("date", today).limit(5001),
+    fetchAllRows<{ account_id: string | null; date: string }>((from, to) =>
+      supabase.from("transactions").select("account_id,date")
+        .eq("user_id", userId).gte("date", addDays(today, -60)).lte("date", today)
+        .order("date").order("id").range(from, to),
+    { maxRows: ACTIVITY_LIMIT + 1 }),
   ]);
   if (accountsResult.error) throw accountsResult.error;
-  if (activityResult.error) throw activityResult.error;
-  if (projection.truncated || accountsResult.data?.length === 1000 || (activityResult.data?.length ?? 0) > 5000)
+  if (projection.truncated || accountsResult.data?.length === 1000 || activity.length > ACTIVITY_LIMIT)
     throw new Error(
       "Insight input limit reached; no partial signals generated",
     );
@@ -51,7 +55,7 @@ export async function loadGeneratedInsights(
   );
   const lastActivity = new Map<string, string>();
   // Even excluded, pending and transfer rows establish account activity.
-  for (const row of activityResult.data ?? []) {
+  for (const row of activity) {
     if (row.account_id && row.date > (lastActivity.get(row.account_id) ?? ""))
       lastActivity.set(row.account_id, row.date);
   }

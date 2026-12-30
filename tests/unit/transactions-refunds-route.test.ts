@@ -59,21 +59,18 @@ describe("Transactions Refunds API Route", () => {
         from: vi.fn().mockImplementation((table) => {
           if (table === "transaction_review_decisions") {
             return {
-              select: vi.fn().mockReturnValue({
-                eq: vi.fn().mockReturnValue({
-                  eq: vi.fn().mockResolvedValue({ data: null }),
-                }),
-              }),
+              select: vi.fn().mockReturnThis(),
+              eq: vi.fn().mockReturnThis(),
+              order: vi.fn().mockReturnThis(),
+              range: vi.fn().mockResolvedValue({ data: null }),
             };
           }
           return {
-            select: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                gte: vi.fn().mockReturnValue({
-                  limit: vi.fn().mockResolvedValue({ data: null }),
-                }),
-              }),
-            }),
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            gte: vi.fn().mockReturnThis(),
+            order: vi.fn().mockReturnThis(),
+            range: vi.fn().mockResolvedValue({ data: null }),
           };
         }),
       };
@@ -115,7 +112,8 @@ describe("Transactions Refunds API Route", () => {
               select: vi.fn().mockReturnThis(),
               eq: vi.fn().mockReturnThis(),
               gte: vi.fn().mockReturnThis(),
-              limit: vi.fn().mockResolvedValue({
+              order: vi.fn().mockReturnThis(),
+              range: vi.fn().mockResolvedValue({
                 data: [
                   { id: "t1", date: "2026-07-01", merchant_name: null, name: "Store", amount: 50 },
                   { id: "t3", date: "2026-07-02", merchant_name: null, name: null, amount: 30 },
@@ -125,9 +123,9 @@ describe("Transactions Refunds API Route", () => {
           }
           return {
             select: vi.fn().mockReturnThis(),
-            eq: vi.fn().mockReturnValue({
-              eq: vi.fn().mockResolvedValue({ data: null }),
-            }),
+            eq: vi.fn().mockReturnThis(),
+            order: vi.fn().mockReturnThis(),
+            range: vi.fn().mockResolvedValue({ data: null }),
           };
         }),
       };
@@ -162,7 +160,8 @@ describe("Transactions Refunds API Route", () => {
               // be paired against this caller's charges.
               eq: vi.fn().mockReturnThis(),
               gte: vi.fn().mockReturnThis(),
-              limit: vi.fn().mockResolvedValue({
+              order: vi.fn().mockReturnThis(),
+              range: vi.fn().mockResolvedValue({
                 data: [
                   {
                     id: "charge-1",
@@ -181,12 +180,11 @@ describe("Transactions Refunds API Route", () => {
             };
           }
           if (table === "transaction_review_decisions") {
-            const decisionsEqUser = vi.fn().mockResolvedValue({ data: [] });
-            const decisionsEqKind = vi.fn().mockReturnValue({ eq: decisionsEqUser });
             return {
-              select: vi.fn().mockReturnValue({ eq: decisionsEqKind }),
-              decisionsEqKind,
-              decisionsEqUser,
+              select: vi.fn().mockReturnThis(),
+              eq: vi.fn().mockReturnThis(),
+              order: vi.fn().mockReturnThis(),
+              range: vi.fn().mockResolvedValue({ data: [] }),
             };
           }
           return null as never;

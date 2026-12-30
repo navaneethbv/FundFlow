@@ -317,22 +317,29 @@ function buildAccountRow(
   };
 }
 
+/** Balance and 30-day change for a group, from exactly the rows it shows. */
+function groupTotals(
+  groupKey: AccountGroupKey,
+  rows: AccountsPageRow[],
+): { totals: CurrencyTotal[]; changes: CurrencyTotal[] } {
+  const totals = new Map<string, number>();
+  const changes = new Map<string, number>();
+  const changeSign = groupKey === "credit" || groupKey === "loan" ? -1 : 1;
+  for (const row of rows) {
+    if (row.balance !== null) addAmount(totals, row.currency, row.balance);
+    if (row.monthChange)
+      addAmount(changes, row.currency, row.monthChange.amount * changeSign);
+  }
+  return { totals: totalsFromMap(totals), changes: totalsFromMap(changes) };
+}
+
 function populateGroupTotals(groups: AccountsPageData["groups"]): void {
   for (const [groupKey, group] of Object.entries(groups) as [
     AccountGroupKey,
     AccountsPageData["groups"][AccountGroupKey],
   ][]) {
     group.rows.sort((a, b) => a.name.localeCompare(b.name));
-    const totals = new Map<string, number>();
-    const changes = new Map<string, number>();
-    const changeSign = groupKey === "credit" || groupKey === "loan" ? -1 : 1;
-    for (const row of group.rows) {
-      if (row.balance !== null) addAmount(totals, row.currency, row.balance);
-      if (row.monthChange)
-        addAmount(changes, row.currency, row.monthChange.amount * changeSign);
-    }
-    group.totals = totalsFromMap(totals);
-    group.changes = totalsFromMap(changes);
+    Object.assign(group, groupTotals(groupKey, group.rows));
   }
 }
 
@@ -593,11 +600,7 @@ export function applyAccountsPageView(
               });
       // Totals must be recomputed from the rows that survive filtering — a
       // group header that sums accounts the user cannot see reads as a bug.
-      const totals = new Map<string, number>();
-      for (const row of rows) {
-        if (row.balance !== null) addAmount(totals, row.currency, row.balance);
-      }
-      return [key, { ...group, rows, totals: totalsFromMap(totals) }];
+      return [key, { ...group, rows, ...groupTotals(key, rows) }];
     }),
   ) as AccountsPageData["groups"];
 

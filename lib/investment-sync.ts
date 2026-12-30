@@ -6,6 +6,7 @@ import { decryptItemTokenAndUpgrade, listActiveItems } from "@/lib/plaid-service
 import type { PlaidItemRow } from "@/lib/types";
 import { logError } from "@/lib/log";
 import { runSequentially } from "@/lib/async";
+import { chunkValues } from "@/lib/postgrest-limits";
 import {
   dateKeyInTimezone,
   DEFAULT_REPORT_TIMEZONE,
@@ -319,14 +320,17 @@ export async function syncInvestmentTransactionsForItem(
   );
 
   const securityPlaidIds = [...new Set(all.map((t) => t.security_id).filter((id): id is string => !!id))];
-  const { data: securityRows, error: securityError } = await supabase
-    .from("securities")
-    .select("id, plaid_security_id")
-    .in("plaid_security_id", securityPlaidIds.length > 0 ? securityPlaidIds : [""]);
-  if (securityError) throw securityError;
-  const securityIdMap = new Map<string, string>(
-    (securityRows ?? []).map((s) => [s.plaid_security_id as string, s.id as string]),
-  );
+  const securityIdMap = new Map<string, string>();
+  // The ids travel in the request URL: two years of an active account can hold
+  // enough distinct securities to exceed the request-line limit in one filter.
+  await runSequentially(chunkValues(securityPlaidIds), async (ids) => {
+    const { data, error } = await supabase
+      .from("securities")
+      .select("id, plaid_security_id")
+      .in("plaid_security_id", ids);
+    if (error) throw error;
+    for (const s of data ?? []) securityIdMap.set(s.plaid_security_id as string, s.id as string);
+  });
 
   const rows = all
     .map((t) => {

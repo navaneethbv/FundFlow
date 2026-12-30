@@ -1,6 +1,7 @@
 import "server-only";
 import { manualBalanceTable } from "@/lib/manual-asset-flags";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "@/lib/paged-query";
 import {
   computeEarmarkedCapital,
   computeForecastDefaults,
@@ -58,7 +59,7 @@ export async function loadForecastPageData(
 ): Promise<ForecastPageData> {
   const months = trailingMonths(today, TRAILING_MONTHS);
 
-  const [accountsResult, manualResult, profileResult, projection, goalsResult, linksResult, eventsResult] = await Promise.all([
+  const [accountsResult, manualResult, profileResult, projection, goalsResult, linksResult, events] = await Promise.all([
     supabase
       .from("accounts")
       .select("id, plaid_item_id, name, mask, type, subtype, current_balance, iso_currency_code, updated_at")
@@ -80,17 +81,20 @@ export async function loadForecastPageData(
       .from("goal_accounts")
       .select("goal_id,account_id,allocated_amount,use_entire_balance")
       .eq("user_id", userId),
-    supabase
-      .from("goal_progress_events")
-      .select("goal_id,amount")
-      .eq("user_id", userId),
+    fetchAllRows<{ goal_id: string; amount: number | string | null }>((from, to) =>
+      supabase
+        .from("goal_progress_events")
+        .select("goal_id,amount")
+        .eq("user_id", userId)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   if (accountsResult.error) throw accountsResult.error;
   if (manualResult.error) throw manualResult.error;
   if (profileResult.error) throw profileResult.error;
   if (goalsResult.error) throw goalsResult.error;
   if (linksResult.error) throw linksResult.error;
-  if (eventsResult.error) throw eventsResult.error;
 
   const excludedNetWorthIds = readExcludedNetWorthIds(
     (profileResult.data as { dashboard_prefs?: unknown } | null)?.dashboard_prefs,
@@ -167,8 +171,8 @@ export async function loadForecastPageData(
       id: row.id as string,
       balance: row.current_balance == null ? null : Number(row.current_balance),
     })),
-    (eventsResult.data ?? []).map((row) => ({
-      goalId: row.goal_id as string,
+    events.map((row) => ({
+      goalId: row.goal_id,
       amount: Number(row.amount ?? 0),
     })),
   );

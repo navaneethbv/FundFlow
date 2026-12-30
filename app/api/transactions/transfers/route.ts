@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { badRequest, errorResponse, requireUser } from "@/lib/http";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/log";
+import { fetchAllRows } from "@/lib/paged-query";
 import { writeAudit } from "@/lib/audit";
 import {
   detectTransferPairs,
@@ -14,7 +15,6 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 
 const WINDOW_DAYS = 7;
 const LOOKBACK_DAYS = 60;
-const PAGE_SIZE = 1_000;
 const MAX_BULK_TRANSFERS = 100;
 const BULK_CONCURRENCY = 8;
 
@@ -39,19 +39,6 @@ type LinkedTransferRow = {
   out_transaction_id: string;
   in_transaction_id: string;
 };
-
-async function loadPaged<T>(
-  loadPage: (from: number, to: number) => PromiseLike<PagedQueryResult>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let page = 0; ; page += 1) {
-    const result = await loadPage(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
-    if (result.error) throw result.error;
-    const batch = (result.data ?? []) as T[];
-    rows.push(...batch);
-    if (batch.length < PAGE_SIZE) return rows;
-  }
-}
 
 function isoDaysAgo(days: number): string {
   const date = new Date();
@@ -78,7 +65,7 @@ export async function GET() {
     const [txns, decisions, linked] = await Promise.all([
       // Own ledger only: a link is a statement that two rows are one event,
       // which must never span two people's data.
-      loadPaged<TransferLedgerRow>((from, to) =>
+      fetchAllRows<TransferLedgerRow>((from, to) =>
         supabase
           .from("transactions")
           .select("id, date, amount, merchant_name, name, account_id, manual_account_id")
@@ -88,7 +75,7 @@ export async function GET() {
           .order("id", { ascending: true })
           .range(from, to),
       ),
-      loadPaged<TransferDecisionRow>((from, to) =>
+      fetchAllRows<TransferDecisionRow>((from, to) =>
         supabase
           .from("transaction_review_decisions")
           .select("subject_id, decision")
@@ -97,7 +84,7 @@ export async function GET() {
           .order("id", { ascending: true })
           .range(from, to),
       ),
-      loadPaged<LinkedTransferRow>((from, to) =>
+      fetchAllRows<LinkedTransferRow>((from, to) =>
         supabase
           .from("linked_transfers")
           .select("out_transaction_id, in_transaction_id")

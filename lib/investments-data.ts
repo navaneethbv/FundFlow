@@ -8,6 +8,7 @@ import type {
   InvestmentTransactionRow,
 } from "@/lib/investments";
 import { dedupeRelinkedAccounts } from "@/lib/relinked-accounts";
+import { fetchAllRows } from "@/lib/paged-query";
 
 interface HoldingQueryRow {
   id: string;
@@ -38,10 +39,10 @@ export async function loadHoldings(
   if (error) throw error;
 
   const rows = (data ?? []) as unknown as HoldingQueryRow[];
-  const accountIds = rows.map((r) => r.account_id).filter((id): id is string => id != null);
-  const manualAccountIds = rows
-    .map((r) => r.manual_account_id)
-    .filter((id): id is string => id != null);
+  // Deduplicated: a few accounts can hold hundreds of positions, and the list
+  // is written into the request URL.
+  const accountIds = [...new Set(rows.flatMap((r) => r.account_id ?? []))];
+  const manualAccountIds = [...new Set(rows.flatMap((r) => r.manual_account_id ?? []))];
 
   const [accountsResult, manualResult] = await Promise.all([
     accountIds.length > 0
@@ -99,15 +100,17 @@ export async function loadHoldingSnapshots(
   supabase: SupabaseClient,
   options?: Readonly<{ since?: string }>,
 ): Promise<HoldingSnapshotRow[]> {
-  let query = supabase
-    .from("holding_snapshots")
-    .select("holding_id, snapshot_date, quantity, price, value")
-    .order("snapshot_date", { ascending: true });
-  if (options?.since) query = query.gte("snapshot_date", options.since);
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
+  const data = await fetchAllRows<Record<string, unknown>>((from, to) => {
+    let query = supabase
+      .from("holding_snapshots")
+      .select("holding_id, snapshot_date, quantity, price, value")
+      .order("snapshot_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (options?.since) query = query.gte("snapshot_date", options.since);
+    return query;
+  });
+  return data.map((row) => ({
     holdingId: row.holding_id as string,
     snapshotDate: row.snapshot_date as string,
     quantity: row.quantity as number | null,
@@ -116,20 +119,38 @@ export async function loadHoldingSnapshots(
   }));
 }
 
-/** External-flow-relevant transaction rows for the caller's own accounts (Phase 9B). */
+interface InvestmentTransactionQueryRow {
+  account_id: string | null;
+  date: string;
+  amount: number | string;
+  txn_type: string | null;
+  txn_subtype: string | null;
+  iso_currency_code: string | null;
+  securities: { name: string; ticker: string | null } | null;
+}
+
+/** Active investment transactions for performance flows and income (Phase 9B). */
 export async function loadInvestmentTransactions(
   supabase: SupabaseClient,
 ): Promise<InvestmentTransactionRow[]> {
-  const { data, error } = await supabase
-    .from("investment_transactions")
-    .select("date, amount, txn_subtype")
-    .eq("is_active", true)
-    .order("date", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
-    date: row.date as string,
-    amount: row.amount as number,
-    txnSubtype: row.txn_subtype as string | null,
+  const data = await fetchAllRows<InvestmentTransactionQueryRow>((from, to) =>
+    supabase
+      .from("investment_transactions")
+      .select("account_id, date, amount, txn_type, txn_subtype, iso_currency_code, securities(name, ticker)")
+      .eq("is_active", true)
+      .order("date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  return data.map((row) => ({
+    accountId: row.account_id ?? null,
+    date: row.date,
+    amount: Number(row.amount),
+    txnType: row.txn_type ?? null,
+    txnSubtype: row.txn_subtype,
+    currency: row.iso_currency_code ?? null,
+    securityName: row.securities?.name ?? null,
+    ticker: row.securities?.ticker ?? null,
   }));
 }
 

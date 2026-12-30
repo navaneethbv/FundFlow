@@ -1,6 +1,7 @@
 import WidgetShell from "@/components/dashboard/widgets/WidgetShell";
 import ButtonLink from "@/components/ui/ButtonLink";
 import { formatCurrency } from "@/lib/format";
+import { formatDate } from "@/lib/format-date";
 import type { DashboardInvestmentSummary } from "@/lib/dashboard-widgets-data";
 
 /** Investments summary with real latest-day movement and top movers. */
@@ -40,9 +41,10 @@ export default function InvestmentsWidget({
           className={`mt-1 text-sm font-semibold ${summary.dayChange.amount >= 0 ? "text-success" : "text-danger"}`}
         >
           {summary.dayChange.amount >= 0 ? "+" : ""}
-          {formatCurrency(summary.dayChange.amount, currency)} today
+          {formatCurrency(summary.dayChange.amount, currency)}
           <span className="ml-1 text-muted">
             ({summary.dayChange.pct >= 0 ? "+" : ""}{summary.dayChange.pct.toFixed(1)}%)
+            {summary.dayChangeSince && ` since ${formatDate(summary.dayChangeSince)}`}
           </span>
         </p>
       )}
