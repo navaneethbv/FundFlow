@@ -86,6 +86,7 @@ export default async function OverviewView({
         data={{ ...data, investments: loaded.investments }}
         goals={goals}
         cumulativeSpend={loaded.cumulativeSpend.days}
+        spendByCurrency={loaded.cumulativeSpend.byCurrency}
         monthLabel={loaded.cumulativeSpend.monthLabel}
         previousMonthLabel={loaded.cumulativeSpend.previousMonthLabel}
         recentTransactions={recent}

@@ -136,7 +136,9 @@ export default function PriceSpikeBanner({
       </div>
 
       {confirmationError && <p role="alert" className="mt-3 text-sm text-danger">{confirmationError}</p>}
-      <div className="mt-3 space-y-2">
+      <details className="mt-2">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2">Review price changes</summary>
+        <div className="space-y-2">
         {visibleAlerts.map((alert) => (
           <div
             key={alert.id}
@@ -191,7 +193,8 @@ export default function PriceSpikeBanner({
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      </details>
     </Panel>
   );
 }

@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+import type { BudgetEnvelope } from "@/lib/planning";
 import WidgetShell from "@/components/dashboard/widgets/WidgetShell";
 import ButtonLink from "@/components/ui/ButtonLink";
 import ProgressBar, { type ProgressBarTone } from "@/components/ui/ProgressBar";
@@ -26,17 +30,29 @@ function currentMonthMarkerPercent(month?: string, today?: string): number | nul
 
 export default function BudgetWidget({
   groups,
+  envelopes = [],
   currency,
   month,
   today,
   error = null,
 }: Readonly<{
   groups: DashboardBudgetGroup[];
+  envelopes?: BudgetEnvelope[];
   currency: string;
   month?: string;
   today?: string;
   error?: string | null;
 }>) {
+  const [expenses, setExpenses] = useState(false);
+  const showExpenses = expenses && envelopes.length > 0;
+  const rows = showExpenses ? envelopes.map(item => ({
+    key: item.category,
+    label: item.category,
+    monthlyLimit: item.effectiveLimit,
+    spent: item.spent,
+    remaining: item.remaining,
+    status: item.status,
+  })) : groups;
   const totalSpent = groups.reduce((sum, group) => sum + group.spent, 0);
   const markerPercent = currentMonthMarkerPercent(month, today);
 
@@ -52,8 +68,18 @@ export default function BudgetWidget({
       }
       action={<ButtonLink href="/budget" variant="ghost" size="sm">Open Budget</ButtonLink>}
     >
-      <ul className="divide-y divide-panel-border">
-        {groups.map((group) => {
+      {envelopes.length > 0 && (
+        <div className="mb-3 flex flex-wrap gap-1">
+          {(["Summary", "Expenses"] as const).map(label => (
+            <button key={label} type="button" aria-pressed={showExpenses === (label === "Expenses")}
+              className="min-h-11 rounded-full px-4 text-sm font-medium hover:bg-panel-hover aria-pressed:bg-panel-2"
+              onClick={() => { setExpenses(label === "Expenses"); }}>{label}</button>
+          ))}
+        </div>
+      )}
+      {showExpenses && <p className="mb-3 text-xs text-muted">Category limits include rollover.</p>}
+      <ul className={showExpenses ? "max-h-96 divide-y divide-panel-border overflow-y-auto" : "divide-y divide-panel-border"}>
+        {rows.map((group) => {
           let pct = 0;
           if (group.monthlyLimit > 0) {
             pct = Math.min(100, Math.round((group.spent / group.monthlyLimit) * 100));

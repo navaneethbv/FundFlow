@@ -278,6 +278,16 @@ describe("InvestmentsWidget", () => {
 });
 
 describe("SpendingCompareWidget and TransactionsWidget and GoalsWidget", () => {
+  it("compares only shared days and preserves cents in the selected currency", () => {
+    const html = renderToStaticMarkup(createElement(SpendingCompareWidget, {
+      days: [{ day: 28, thisMonth: 1200.15, lastMonth: 1000 }, { day: 29, thisMonth: 1400, lastMonth: null }],
+      currency: "EUR", monthLabel: "March", previousMonthLabel: "February",
+    }));
+    expect(html).toContain("€200.15 more than February through day 28");
+    expect(html).toContain("€1,200.15");
+    expect(html).not.toContain("$");
+  });
+
   it("SpendingCompareWidget renders the chart when there is spend", () => {
     const html = renderToStaticMarkup(
       createElement(SpendingCompareWidget, {

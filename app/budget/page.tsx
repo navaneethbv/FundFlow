@@ -174,6 +174,10 @@ export default async function BudgetPage({
         >
           Next
         </Link>
+        <Link href={budgetHref({ ...baseLink, month: currentMonth })}
+          className="inline-flex min-h-11 items-center rounded-field px-3 text-sm font-medium hover:bg-panel-hover focus-visible:outline-2">
+          Today
+        </Link>
         {/* A lone "Mine" option is not a choice; show the scope switch only
             when a household exists, as Debt Payoff does. */}
         {loaded.visibleHouseholdIds[0] && (

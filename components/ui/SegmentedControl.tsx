@@ -23,7 +23,7 @@ export default function SegmentedControl({
 }: Readonly<{ items: SegmentedControlItem[]; ariaLabel: string }>) {
   return (
     <fieldset
-      className="inline-flex items-center gap-1"
+      className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1"
     >
       <legend className="sr-only">{ariaLabel}</legend>
       {items.map((item) => (

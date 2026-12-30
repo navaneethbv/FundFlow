@@ -1,9 +1,13 @@
 # Monarch workflow parity — active checklist
 
-Status: **in progress, not accepted**. All remaining work belongs in the same
-follow-up PR. Do not merge or deploy. Branch: `ui/monarch-workflow-parity`.
+Status: **partial**. The December 29 signed-in review covered Dashboard,
+Accounts, Transactions, Cash Flow, Reports, Budget, Recurring, Goals,
+Investments and Forecast. The comparison identified missing date navigation,
+prominent management panels and a missing read/unread notification preview.
+The current changes address those areas. The comparison predates these edits.
+Visual equivalence, live provider coverage and write workflows remain unverified.
 
-## Evidence and boundaries
+## November review (historical)
 
 Live signed-in browser inspection: November 17, 2026 (Pacific time).
 Remote `main` was verified through the GitHub integration at

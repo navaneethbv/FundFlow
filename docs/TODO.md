@@ -4,6 +4,10 @@ Source status checked October 16, 2026.
 Dated deployment, migration, and verification entries below describe their recorded checkpoints; they do not verify the current production environment.
 Remaining live acceptance and feature-flag decisions stay separate from a merged implementation.
 
+## 2026-12-29 — Workflow comparison
+
+Verify small-screen and keyboard behavior with populated data, including notification errors, mixed currency history, and recurring filters. Provider holdings, market comparison and credit data still need independent verification.
+
 ## Merged: Monarch workflow parity, 2026-11-17
 
 [PR #243](https://github.com/navaneethbv/FundFlow/pull/243) merged the Monarch workflow parity pass and recurring query-limit fix on 2026-11-17 (following [PR #242](https://github.com/navaneethbv/FundFlow/pull/242)).

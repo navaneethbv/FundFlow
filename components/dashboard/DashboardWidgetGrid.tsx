@@ -36,6 +36,7 @@ import type { DashboardInvestmentSummary } from "@/lib/dashboard-widgets-data";
  */
 
 export interface DashboardWidgetGridData {
+  budgetEnvelopes?: import("@/lib/planning").BudgetEnvelope[];
   budgetGroups: DashboardBudgetGroup[];
   netWorthHistory: { month: string; netWorth: number }[];
   recurringStatuses: UpcomingRecurringItem[];
@@ -48,6 +49,7 @@ export default function DashboardWidgetGrid({
   data,
   goals,
   cumulativeSpend,
+  spendByCurrency,
   monthLabel,
   previousMonthLabel,
   recentTransactions,
@@ -62,6 +64,7 @@ export default function DashboardWidgetGrid({
   data: DashboardWidgetGridData;
   goals: GoalSummaryItem[];
   cumulativeSpend: CumulativeSpendDay[];
+  spendByCurrency?: { currency: string; days: CumulativeSpendDay[] }[];
   monthLabel: string;
   previousMonthLabel: string;
   recentTransactions: ComponentProps<typeof RecentActivity>["transactions"];
@@ -89,6 +92,7 @@ export default function DashboardWidgetGrid({
         return (
           <BudgetWidget
             groups={data.budgetGroups}
+            envelopes={data.budgetEnvelopes}
             currency={currency}
             month={month}
             today={today}
@@ -98,6 +102,7 @@ export default function DashboardWidgetGrid({
         return (
           <SpendingCompareWidget
             days={cumulativeSpend}
+            byCurrency={spendByCurrency}
             monthLabel={monthLabel}
             previousMonthLabel={previousMonthLabel}
             currency={currency}

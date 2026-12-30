@@ -14,8 +14,15 @@ const STATUS_LABELS: Record<BankConnection["status"], string> = {
 export default function BankConnections({ items }: Readonly<{ items: BankConnection[] }>) {
   if (!items.length) return null;
 
+  const attention = items.filter(item => item.status !== "active" || item.new_accounts_available).length;
   return (
-    <Panel title="Bank connections" id="bank-connections">
+    <details className="rounded-card bg-panel shadow-card">
+      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-5 py-2 text-sm font-semibold focus-visible:outline-2">
+        Bank connections ({items.length})
+        {attention > 0 && <span className="text-warning">{attention} need attention</span>}
+        <span className="ml-auto text-muted">Manage ▾</span>
+      </summary>
+      <Panel id="bank-connections" className="scroll-mt-24">
       <ul className="divide-y divide-panel-border">
         {items.map((item) => {
           const name = item.institution_name ?? "Bank";
@@ -38,6 +45,7 @@ export default function BankConnections({ items }: Readonly<{ items: BankConnect
           );
         })}
       </ul>
-    </Panel>
+      </Panel>
+    </details>
   );
 }
