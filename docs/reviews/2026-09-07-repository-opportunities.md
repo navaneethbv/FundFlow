@@ -51,7 +51,7 @@ The durable `tests/e2e/reconciliation.spec.ts` journey requires explicitly match
 The user-authorized database rollout applied the two new atomic-write migrations, a follow-up ownership lookup grant, and five missing predecessors on 2026-09-07.
 Two already-applied migrations were mapped to the repository versions after exact stored-SQL comparison.
 The live ledger matches all 84 local versions, live RLS and authorization checks pass, and deployed function definitions match the isolated database.
-[TODO.md](../TODO.md#deployment-prerequisite) owns the current rollout state.
+[TODO.md](../archive/TODO-checkpoints-2026.md#deployment-prerequisite) owns the current rollout state.
 Dependency maintenance updates Supabase JS to 2.116.0 and Lucide to 1.42.0.
 ESLint 10 is outside the installed `eslint-plugin-react` 7.37.5 peer range, and TypeScript 7 is outside the installed `@typescript-eslint/parser` 8.67.0 range (`>=4.8.4 <6.1.0`), so those majors remain deferred.
 Nodemailer 10 is already covered by the previously observed PR #164.
@@ -201,7 +201,7 @@ The transaction list also heavily truncates raw descriptors.
    The live ledger read still showed seven local-only versions (`20260902220000`, `20260903010000`, `20260904000000`, `20260904120000`, `20260905100000`, `20260905110000`, `20260905120000`) and two remote-only versions (`20260903171727`, `20260903171733`).
    This proves history divergence, not that every corresponding schema effect is absent.
    Inspect actual policies, functions, triggers, and backup tables before applying or repairing history.
-   The canonical deployment caveats remain in [TODO.md](../TODO.md#deployment-prerequisite).
+   The canonical deployment caveats remain in [TODO.md](../archive/TODO-checkpoints-2026.md#deployment-prerequisite).
 
 3. **Finish consolidating financial adapters.**
    Calendar delivery and account CSV are concrete examples where separate adapters bypass corrected recurring and balance semantics.

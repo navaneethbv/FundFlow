@@ -64,6 +64,7 @@ export interface RecurringStreamRow {
   /** Most recent charge amount: what price-spike detection compares (M-6). */
   lastAmount: number | null;
   accountName: string | null;
+  accountId: string | null;
   /**
    * Whether this stream belongs to the actual authenticated caller (not just
    * whichever `user_id` scope's queries used). In household scope, RLS
@@ -384,6 +385,7 @@ export async function loadRecurringData(
       streamType: row.stream_type,
       status: KNOWN_STATUSES.has(row.status ?? "") ? (row.status as RecurringStreamStatus) : "UNKNOWN",
       isActive: row.is_active,
+      accountId: row.account_id,
       reviewedAt: row.reviewed_at,
       dismissedAt: row.dismissed_at,
       userAmount: row.user_amount == null ? null : Number(row.user_amount),

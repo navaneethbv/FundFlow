@@ -316,6 +316,13 @@ describe("Sync and Investments Coverage Boost", () => {
 
   describe("lib/investments-data.ts", () => {
     it("handles database errors and options in loadHoldings and loadHoldingSnapshots", async () => {
+      const failingQuery = (error: Error) => {
+        const query: Record<string, unknown> = {
+          then: (resolve: (value: unknown) => unknown) => resolve({ data: null, error }),
+        };
+        for (const method of ["eq", "gte", "order", "range"]) query[method] = () => query;
+        return query;
+      };
       const mockSupabaseError = {
         from: (table: string) => {
           if (table === "holdings") {
@@ -325,20 +332,12 @@ describe("Sync and Investments Coverage Boost", () => {
           }
           if (table === "holding_snapshots") {
             return {
-              select: () => ({
-                order: () => ({
-                  gte: async () => ({ data: null, error: new Error("snapshots_db_error") }),
-                }),
-              }),
+              select: () => failingQuery(new Error("snapshots_db_error")),
             };
           }
           if (table === "investment_transactions") {
             return {
-              select: () => ({
-                eq: () => ({
-                  order: async () => ({ data: null, error: new Error("txns_db_error") }),
-                }),
-              }),
+              select: () => failingQuery(new Error("txns_db_error")),
             };
           }
           return { select: () => ({}) };

@@ -6,6 +6,7 @@ import { getClientIp, writeAudit } from "@/lib/audit";
 import { createServiceClient } from "@/lib/supabase/service";
 import { invalidateDashboardCache } from "@/lib/dashboard-cache";
 import { parseAccountRef } from "@/lib/reconcile";
+import { isConflictError } from "@/lib/db-conflict";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function validMoney(value: unknown): value is number {
@@ -23,7 +24,7 @@ function parseInput(body: Record<string, unknown>) {
     p_opening_date: openingDate, p_opening_balance: openingBalance };
 }
 function rpcError(error: { code?: string; message: string }) {
-  if (error.code === "40001") return NextResponse.json({ error: error.message }, { status: 409 });
+  if (isConflictError(error)) return NextResponse.json({ error: error.message }, { status: 409 });
   if (error.code === "22023") return badRequest(error.message);
   return null;
 }

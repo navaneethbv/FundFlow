@@ -35,4 +35,4 @@ An unknown or non-owned statement returns `404` without revealing whether anothe
 ## Account deletion
 
 Deleting the FundFlow account removes every object under the user's folder in the private `statements` bucket before the auth user is deleted, and the deletion fails closed if any removal fails.
-Unlinking a bank removes its statement rows through the account cascade, but not yet their stored PDFs; that cleanup is tracked in `docs/TODO.md`.
+Unlinking a bank deletes the stored PDFs for its accounts, then the statement rows.

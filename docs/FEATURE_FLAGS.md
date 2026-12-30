@@ -1,94 +1,92 @@
-# Feature flag rollout review
+# Hidden features
 
-Status reviewed November 15, 2026. Release candidates require the checks listed here and the existing review before rollout.
+53 finished features ship turned off. This guide says what each one is, how far it was tested, and what else it needs.
+Defaults live in `lib/feature-flags.ts`; changing one is the owner's decision.
 
-## Release candidates
+Turn features on with a comma-separated list, and put `-` in front of a name to turn one off:
 
-Pass the stated browser or fixture check and approve the release.
+```bash
+FUNDFLOW_FEATURE_FLAGS=bulkEdit,undoToasts,-cashFlowPage
+```
 
-| Flag | Acceptance check |
+Set it in the Vercel project settings and redeploy. Removing a name hides the feature again and keeps its data.
+Their database migrations are applied to production.
+
+## How they were tested
+
+On 2026-12-30, on a local Supabase stack with demo data. All were on together except `householdReportsOnly`, `liabilitiesSync`, and `backupRestore`.
+Every page returned normally with no browser errors.
+None has been tested with real bank data, so turn on a few at a time and look at each page.
+
+## Saving works
+
+The main action ran for real and the result was checked. Where a save takes a record id, most were also tried by a second user and refused.
+
+| Flag | What it does | Also needs |
+| --- | --- | --- |
+| `transactionReview` | Mark transactions reviewed; a stale save is refused |  |
+| `bulkEdit` | Edit several transactions at once |  |
+| `undoToasts` | Undo a note or tag change |  |
+| `quickAddTransaction` | Add a transaction from the ledger |  |
+| `transactionCollections` | Group transactions and give the group a budget |  |
+| `merchantsPage` | Merge merchant names |  |
+| `compoundRules` | Rules with several conditions: preview, save, apply, apply again |  |
+| `ruleSuggestions` | Start a rule from a transaction | `compoundRules` |
+| `plaidCategoryMappings` | Map bank categories to your own |  |
+| `bayesCategorization` | Local category guesses; the demo data produced no guess to save |  |
+| `importPreflight` | Check a CSV before importing | `importProfiles` |
+| `importHistory` | List past imports |  |
+| `importUndo` | Remove exactly one import | `importHistory` |
+| `budgetMoves` | Move money between budgets |  |
+| `paydaySettings` | Confirm pay schedule |  |
+| `paycheckPlanner` | Plan around the next paychecks | `paydaySettings` |
+| `recurringPriceHistory` | Price changes; the demo data had none |  |
+| `membershipTermsEntry` | Enter card fees and rewards |  |
+| `typedManualAssets` | Property, vehicles, and other assets | `assetOwnership`, `historyProvenance` |
+| `assetOwnership` | Own a share of an asset | `typedManualAssets`, `historyProvenance` |
+| `mortgageEquity` | Home value minus the linked mortgage | the three asset flags, `amortizationEngine` |
+| `investmentBasis` | Enter cost basis for a holding |  |
+| `investmentTaxBuckets` | Label accounts taxable, deferred, Roth, and so on |  |
+| `portfolioLookthrough` | Enter what a fund holds |  |
+| `privateLending` | Money lent or borrowed, with payments |  |
+| `statementVault` | Store statement PDFs |  |
+| `weeklyReview` | Weekly checklist |  |
+| `insightGenerators` | Choose which insights to receive |  |
+
+Suggested first group: `transactionReview`, `bulkEdit`, `undoToasts`, `quickAddTransaction`, `importHistory`, `importUndo`.
+They improve pages you already use. `transactionReview` starts with every transaction marked "needs review".
+
+## Pages open, saving not tested by hand
+
+| Flag | What it does | Also needs |
+| --- | --- | --- |
+| `importWizard` | Step-by-step import |  |
+| `importProfiles` | Reusable CSV layouts |  |
+| `ruleRunHistory` | Log of rule runs |  |
+| `transactionDetails` | Detail pane |  |
+| `explainableMatchSuggestions` | Reasons beside duplicate, refund, and transfer matches; the demo data had none |  |
+| `projectedLedgerRows` | Upcoming items in the ledger |  |
+| `transactionCalendar` | Spending calendar |  |
+| `billsViews` | Bill list and calendar |  |
+| `subscriptionCatalog` | Subscriptions in one list |  |
+| `membershipCardValueModel` | Card and membership value |  |
+| `membershipCardValueCalculation` | Card value sums | `membershipCardValueModel` |
+| `budgetSetupWizard` | Guided budget setup |  |
+| `dashboardWidgetLayout` | Reorder dashboard cards |  |
+| `amortizationEngine` | Loan schedules; also exercised by mortgage equity |  |
+| `loanDetails` | Loan detail on the debt page |  |
+| `forecastingMonteCarlo` | Range of forecast outcomes |  |
+| `investmentXirr` | Money-weighted return | `historyProvenance` |
+| `historyProvenance` | Shows which balances are estimates; also exercised by assets |  |
+| `balanceQualityReview` | Review odd balance changes |  |
+| `connectionHealth` | Bank connection status |  |
+| `insightsFeed` | Insights on the notifications page |  |
+
+## Keep off for now
+
+| Flag | Why |
 | --- | --- |
-| `ledgerKeyboardNavigation` | Keyboard-only ledger navigation and focus restoration |
-| `ownerAttributionDots` | Mixed-owner household rendering and accessible owner labels |
-| `onboardingTour` | Fresh-account tour completion and dismissal |
-| `releaseHighlights` | Current release content and first-visit dismissal |
-| `cashFlowWaterfall` | Chart and table parity for both positive and negative cash flow |
-| `goalVisuals` | Zero-target and completed-goal rendering |
-| `budgetDailyAllowance` | Zero spend, overspend, and end-of-month states |
-| `budgetOverAllocation` | Annualized-income and mixed-currency fixtures |
-| `planningCalculators` | Projection inputs and output checks on small screens |
-
-## Schema and workflow acceptance
-
-Verify the referenced schema is applied in staging and exercise the named flow.
-
-| Flag | Acceptance check |
-| --- | --- |
-| `mortgageEquity` | Manually entered home and mortgage reconciliation |
-| `investmentBasis` | Holdings with mixed broker basis and statement basis |
-| `investmentXirr` | Dated cash flows and unresolved return results |
-| `investmentTaxBuckets` | Account tax classifications and missing classifications |
-| `portfolioLookthrough` | Manual holdings with incomplete constituent inputs |
-| `importWizard` | Drop, keyboard and complete csv import |
-| `importPreflight` | Malformed, clean and duplicate csv files |
-| `importProfiles` | Save and reuse layouts with owner isolation |
-| `importHistory` | Row counts and access isolation for committed batches |
-| `importUndo` | Repeat undo and ledger consistency |
-| `insightGenerators` | Notification rules, preferences and stable subject keys |
-| `insightsFeed` | Insight feed filtering and removal |
-| `compoundRules` | Preview, applying rules and reapplying to older transactions |
-| `ruleRunHistory` | Per-owner run log and retention |
-| `ruleSuggestions` | Confirmation, skip and duplicate handling |
-| `transactionDetails` | Detail and annotation round-trips |
-| `bulkEdit` | Multi-row update, cancellation and owner checks |
-| `undoToasts` | Concurrent edits and previous-value restoration |
-| `amortizationEngine` | Zero-interest and early-payoff schedules |
-| `loanDetails` | Loan schedule and scenario parity |
-| `forecastingMonteCarlo` | Reproducible bounds and projection copy |
-| `householdReportsOnly` | Membership isolation and a discoverable report link |
-| `mcpEndpoint` | Scoped tokens and truncation through the aggregates rest route |
-| `dashboardWidgetLayout` | Preference persistence and mobile widget order |
-| `statementVault` | Upload, signed read, and erasure from private storage |
-| `transactionReview` | Manual entry, audit and concurrent annotation changes |
-| `balanceQualityReview` | Evidence, resolution, and correction provenance |
-| `connectionHealth` | Repair, partial sync, and stale health across real institution types |
-| `historyProvenance` | Derived vs. imported history badges |
-| `paycheckPlanner` | Paydays crossing holidays, leap days and year boundaries |
-| `paydaySettings` | Validate and persist each supported frequency |
-| `billsViews` | All supported list and calendar views |
-| `recurringPriceHistory` | False positives, skipped charges and recurring streams |
-| `subscriptionCatalog` | Deduplication between manual and inferred subscriptions |
-| `membershipCardValueModel` | Membership data migrations and owner scope |
-| `membershipCardValueCalculation` | Annual fee, credit limits and redemption examples |
-| `membershipTermsEntry` | Manual terms update and reconciliation |
-| `plaidCategoryMappings` | Mapping precedence and tenant isolation |
-| `bayesCategorization` | Feedback capture and low-confidence fallback |
-| `merchantsPage` | Merchant merge and name changes without duplicate spend |
-| `projectedLedgerRows` | Projection marker and separation from posted totals |
-| `transactionCalendar` | Viewer timezone and date-only rows |
-| `quickAddTransaction` | Keyboard submission and duplicate-submit prevention |
-| `transactionCollections` | Membership edits and cross-user access checks |
-| `budgetMoves` | Atomic movement, reversal and ledger integrity |
-| `budgetSetupWizard` | Saved progress and cancellation |
-| `typedManualAssets` | Valuation and classification for each supported asset type |
-| `assetOwnership` | Joint ownership and household scope |
-| `explainableMatchSuggestions` | Manual confirmation, decline and rerun |
-| `weeklyReview` | Week boundaries, low-data states, and first run |
-| `privateLending` | Principal, payments and date-boundary examples |
-| `transactionTimes` | Apply the timestamp migration and verify existing rows and provider fallback |
-
-## Provider approval
-
-Approve the provider product and budget before enabling.
-
-| Flag | Acceptance check |
-| --- | --- |
-| `liabilitiesSync` | Confirm the separately billed plaid liabilities call and quota |
-
-## Retirement candidate
-
-Keep disabled until the owner approves removal or a replacement ships.
-
-| Flag | Acceptance check |
-| --- | --- |
-| `backupRestore` | Retire the current restore path once the replacement format and migration plan are accepted |
+| `mcpEndpoint` | Read-only API for outside tools. Works and refuses bad tokens; turn it on only if you want one. [API](api/aggregates.md) |
+| `householdReportsOnly` | No page shows a reports-only member their report |
+| `liabilitiesSync` | Each call is billed by Plaid; approve the cost first |
+| `backupRestore` | Restore can remove bank-synced data; it needs a redesign ([TODO](TODO.md#known-gaps-in-the-code)) |

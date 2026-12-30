@@ -422,7 +422,7 @@ The app has several valuable capabilities that equal or exceed Monarch.
 
 The remaining problems are concentrated in financial consistency and data provenance rather than general navigation or visual collapse.
 Those problems are important because polished UI can make an incorrect planning assumption look authoritative.
-The implementation plan in `docs/superpowers/plans/2026-09-03-fundflow-ui-and-monarch-parity-remediation.md` treats those trust defects as the first delivery gate.
+The implementation plan in `docs/superpowers/archive/plans/2026-09-03-fundflow-ui-and-monarch-parity-remediation.md` treats those trust defects as the first delivery gate.
 
 ## Implementation status after PR #151
 

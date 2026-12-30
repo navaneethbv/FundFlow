@@ -7,9 +7,11 @@ import { writeAudit, getClientIp } from "@/lib/audit";
 import { createServiceClient } from "@/lib/supabase/service";
 import { validateConditions } from "@/lib/rule-conditions";
 import { validateRuleActions } from "@/lib/rule-actions";
+import { isConflictError } from "@/lib/db-conflict";
 import {
   applyCompoundRules,
   loadRules,
+  RuleRangeTooLargeError,
   loadRuleCandidates,
   simulateCompoundRules,
   type StoredCompoundRule,
@@ -48,8 +50,11 @@ export async function POST(req: NextRequest) {
     if (!value || !["save", "preview", "apply"].includes(String(value.action)))
       return badRequest("Choose save, preview or apply");
     if (value.action === "save") return await saveRule(value, auth, req);
-    return evaluateRules(value, auth, req);
+    return await evaluateRules(value, auth, req);
   } catch (error) {
+    if (error instanceof RuleRangeTooLargeError) return badRequest(error.message);
+    if (isConflictError(error as { code?: string } | null))
+      return Response.json({ error: "These transactions changed. Preview again before applying." }, { status: 409 });
     return errorResponse("rules.compound.post", error);
   }
 }

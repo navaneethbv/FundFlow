@@ -261,7 +261,7 @@ suite("API routes integration", () => {
       60000,
     );
 
-    it("proceeds successfully even if one user's sync throws an error", async () => {
+    it("reports a partial failure when one user's sync throws", async () => {
       mockSyncAllForUser.mockRejectedValue(new Error("Per-user sync failure"));
       mockCronActiveUserIds = [tempUserId];
 
@@ -269,10 +269,10 @@ suite("API routes integration", () => {
         headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
       });
       const resp = await cronSyncGet(req);
-      expect(resp.status).toBe(200);
+      expect(resp.status).toBe(207);
 
       const json = await resp.json();
-      expect(json.ok).toBe(true);
+      expect(json.ok).toBe(false);
       expect(json.users).toBe(1);
       expect(json.synced).toBe(0); // sync failed for this user
     }, 60000);
@@ -635,7 +635,7 @@ suite("API routes integration", () => {
       expect(json.error).toContain("Invalid JSON body");
     });
 
-    it("disconnects the item successfully even if Plaid itemRemove fails", async () => {
+    it("keeps the item for a retry when Plaid itemRemove fails", async () => {
       activeUser = tempUserObj;
       activeSupabaseClient = tempUserClient;
 
@@ -662,16 +662,16 @@ suite("API routes integration", () => {
         body: JSON.stringify({ item_id: item!.id }),
       });
       const resp = await plaidDisconnectPost(req);
-      expect(resp.status).toBe(200);
+      expect(resp.status).toBe(503);
 
-      // Verify it was still deleted from DB
+      // Deleting it here would strand a live connection at Plaid
       const { data: deletedItem } = await admin
         .from("plaid_items")
         .select("id")
         .eq("id", item!.id)
         .maybeSingle();
 
-      expect(deletedItem).toBeNull();
+      expect(deletedItem).not.toBeNull();
     });
 
     it("returns 500 when Supabase query for deleting item fails", async () => {

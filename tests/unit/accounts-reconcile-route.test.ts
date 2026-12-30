@@ -79,10 +79,10 @@ describe("reconciliation routes", () => {
   it.each(["null", "invalid JSON"])("rejects malformed JSON %s", async (body) => {
     expect((await POST(new NextRequest("http://localhost/api/accounts/reconcile", { method: "POST", body }))).status).toBe(400);
   });
-  it.each(["40001", "22023", "XX000"])("propagates database failures without claiming success: %s", async (code) => {
+  it.each(["40001", "PT409", "22023", "XX000"])("propagates database failures without claiming success: %s", async (code) => {
     readRpc.mockResolvedValue({ data: null, error: { code, message: "Preview changed" } });
     writeRpc.mockResolvedValue({ data: null, error: { code, message: "Preview changed" } });
-    const status = code === "40001" ? 409 : code === "22023" ? 400 : 500;
+    const status = code === "40001" || code === "PT409" ? 409 : code === "22023" ? 400 : 500;
     expect((await GET(get())).status).toBe(status); expect((await POST(post())).status).toBe(status);
     expect(writeAudit).not.toHaveBeenCalled(); expect(invalidateDashboardCache).not.toHaveBeenCalled();
   });

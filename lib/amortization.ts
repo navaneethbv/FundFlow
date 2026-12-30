@@ -26,6 +26,8 @@ export interface AmortizationInput {
   extraPayments?: AmortizationExtraPayment[];
   /** Refuse if the loan is not paid by this many scheduled periods. */
   periodCap?: number;
+  /** Let the last capped payment clear what whole-cent rounding left over. */
+  settleRounding?: boolean;
   /** Calendar day for each payment. It is clamped in short months. */
   paymentDay?: number;
 }
@@ -129,6 +131,14 @@ function validatedInputs(input: AmortizationInput) {
   return { periods, extras };
 }
 
+/** The most a schedule can leave unpaid only because payment and interest are whole cents. */
+function roundingResidue(annualRate: number, months: number): number {
+  const monthlyRate = annualRate / 100 / 12;
+  const accumulated = monthlyRate < Number.EPSILON ? months : (Math.pow(1 + monthlyRate, months) - 1) / monthlyRate;
+  // Up to one cent on the payment and half a cent on the interest, each month.
+  return 0.015 * accumulated;
+}
+
 export function buildAmortizationSchedule(input: AmortizationInput): AmortizationResult {
   const { periods, extras } = validatedInputs(input);
   const termMonths = Math.max(1, Math.floor(input.termMonths ?? DEFAULT_TERM_MONTHS));
@@ -155,8 +165,12 @@ export function buildAmortizationSchedule(input: AmortizationInput): Amortizatio
     previousPeriodStart = ratePeriod.start;
 
     const openingPrincipal = balance;
-    const { interest, payment, extraPayment, closing } = amortizePeriod(openingPrincipal, ratePeriod.annualRate, scheduledPayment, extrasOnDate(extras, date));
-    balance = closing;
+    const amortized = amortizePeriod(openingPrincipal, ratePeriod.annualRate, scheduledPayment, extrasOnDate(extras, date));
+    const { interest, extraPayment } = amortized;
+    const settles = input.settleRounding === true && period === periodCap
+      && amortized.closing <= roundingResidue(ratePeriod.annualRate, periodCap);
+    const payment = settles ? round2(amortized.payment + amortized.closing) : amortized.payment;
+    balance = settles ? 0 : amortized.closing;
     totalInterest = round2(totalInterest + interest);
     totalPayments = round2(totalPayments + payment + extraPayment);
     rows.push({

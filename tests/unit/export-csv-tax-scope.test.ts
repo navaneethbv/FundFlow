@@ -37,7 +37,7 @@ function queryStub(data: unknown[]): QueryStub {
     calls,
     then: (resolve: (value: { data: unknown[] }) => unknown) => resolve({ data }),
   };
-  for (const method of ["select", "eq", "contains", "in", "order", "insert"]) {
+  for (const method of ["select", "eq", "contains", "in", "order", "range", "insert"]) {
     builder[method] = (...args: unknown[]) => {
       calls.push({ method, args });
       return builder;

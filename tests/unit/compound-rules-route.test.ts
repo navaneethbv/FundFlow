@@ -27,7 +27,8 @@ vi.mock("@/lib/audit", () => ({
 vi.mock("@/lib/supabase/service", () => ({
   createServiceClient: () => state.writer(),
 }));
-vi.mock("@/lib/compound-rule-service", () => ({
+vi.mock("@/lib/compound-rule-service", async (importOriginal) => ({
+  RuleRangeTooLargeError: (await importOriginal<typeof import("@/lib/compound-rule-service")>()).RuleRangeTooLargeError,
   loadRules: (...args: unknown[]) => state.rules(...args),
   loadRuleCandidates: (...args: unknown[]) => state.candidates(...args),
   simulateCompoundRules: (...args: unknown[]) => state.simulate(...args),
@@ -169,4 +170,17 @@ it("previews suggested conditions without persisting or accepting them as an app
   expect((await POST(req({ ...value, action: "apply" }))).status).toBe(400);
   expect((await POST(req({ ...value, conditions: {} }))).status).toBe(400);
   expect((await POST(req({ ...value, ruleId: "unknown" }))).status).toBe(400);
+});
+
+it("explains an oversized range and a changed row instead of failing generically", async () => {
+  const { RuleRangeTooLargeError } = await import("@/lib/compound-rule-service");
+  const preview = () => POST(new NextRequest("http://localhost/api/rules/compound", {
+    method: "POST", body: JSON.stringify({ action: "preview", start: "2026-01-01", end: "2026-12-31" }),
+  }));
+  state.candidates.mockRejectedValueOnce(new RuleRangeTooLargeError());
+  const oversized = await preview();
+  expect(oversized.status).toBe(400);
+  expect((await oversized.json()).error).toContain("shorter date range");
+  state.candidates.mockRejectedValueOnce({ code: "PT409" });
+  expect((await preview()).status).toBe(409);
 });

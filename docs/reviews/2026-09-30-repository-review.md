@@ -246,7 +246,7 @@ Apply and verify these migrations in a disposable environment before any deploym
 The new rollback-only `scripts/check-review-remediation.sql` is wired into migration CI for token permissions, lifecycle revocation, private helper placement, and notification conflict inference.
 The sign-out regression follow-up replayed all 89 migrations on clean local PostgreSQL 17.11 with minimal Auth/Storage schema stand-ins, then passed both RLS and lifecycle scripts with `ON_ERROR_STOP=1`.
 The new final-session assertion failed against the original migration before the fix.
-Real Supabase Auth acceptance remains unverified; see [the latest handoff](../HANDOFF.md#2026-09-30-preserve-integration-tokens-across-sign-out).
+Real Supabase Auth acceptance remains unverified; see [the latest handoff](../archive/HANDOFF-2026-08-to-12.md#2026-09-30-preserve-integration-tokens-across-sign-out).
 The token trigger behavior and RLS must pass the migration smoke workflow and real Auth lifecycle acceptance before rollout.
 No live migrations, production settings, live financial writes, pushes, PRs, or deployments were performed in this session.
 No approved disposable Supabase target or local Docker stack was available, so full Auth integration remains unverified.

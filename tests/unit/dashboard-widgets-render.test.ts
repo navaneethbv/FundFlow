@@ -264,6 +264,7 @@ describe("InvestmentsWidget", () => {
         summary: {
           total: 10000,
           dayChange: { amount: 50, pct: 0.5 },
+          dayChangeSince: "2026-07-14",
           topMovers: [
             { id: "holding-1", name: "Fund A", ticker: "FUNDA", changePct: 2.5 },
           ],
@@ -271,7 +272,8 @@ describe("InvestmentsWidget", () => {
       }),
     );
     expect(html).toContain("$10,000");
-    expect(html).toContain("+$50.00 today");
+    expect(html).toContain("+$50.00");
+    expect(html).toContain("since Jul 14, 2026");
     expect(html).toContain("Fund A");
     expect(html).toContain("+2.5%");
   });

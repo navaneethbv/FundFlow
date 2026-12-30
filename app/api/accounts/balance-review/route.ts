@@ -5,6 +5,7 @@ import { readJsonBody } from "@/lib/request-body";
 import { createServiceClient } from "@/lib/supabase/service";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { writeAudit } from "@/lib/audit";
+import { isConflictError } from "@/lib/db-conflict";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function POST(request: NextRequest) {
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
     );
     if (error?.code === "P0002")
       return NextResponse.json({ error: "Review not found" }, { status: 404 });
-    if (error?.code === "40001")
+    if (isConflictError(error))
       return NextResponse.json(
         { error: "This review changed. Reload before deciding." },
         { status: 409 },

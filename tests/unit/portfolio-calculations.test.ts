@@ -71,6 +71,17 @@ describe("property equity", () => {
     expect(netWorthContribution(asset.balance, asset.type) + netWorthContribution(loan.balance, loan.type)).toBe(before);
   });
   it.each([{ annualRate: -1 }, { annualRate: 101 }, { principal: 0 }, { paymentAmount: 0 }, { termMonths: 0 }, { termMonths: 1201 }, { termMonths: 1.5 }, { startDate: "2025-02-30" }, { paymentAmount: 1 }])("rejects unusable terms %j", (change) => { expect(() => mortgageSchedule({ ...terms, ...change })).toThrow(); });
+  it.each([
+    [300000, 5, 1610.46, 360], [200000, 6.5, 1264.13, 360], [250000, 3.25, 1756.67, 180], [1000, 0, 83.33, 12],
+  ])("accepts a lender's whole-cent payment on %d at %d%%", (principal, annualRate, paymentAmount, termMonths) => {
+    const schedule = mortgageSchedule({ principal, annualRate, paymentAmount, termMonths, startDate: "2020-01-01" });
+    expect(schedule.rows.length).toBeLessThanOrEqual(termMonths);
+    expect(schedule.rows.at(-1)!.closingPrincipal).toBe(0);
+    expect(schedule.totalPayments).toBeCloseTo(principal + schedule.totalInterest, 2);
+  });
+  it("still rejects a payment that is genuinely too small", () => {
+    expect(() => mortgageSchedule({ principal: 300000, annualRate: 5, paymentAmount: 1609, termMonths: 360, startDate: "2020-01-01" })).toThrow();
+  });
   it("keeps the most recent observation for current equity and labels its date", () => {
     const schedule = mortgageSchedule(terms);
     expect(currentPropertyEquity("2025-03-31", 5000, terms, schedule, [{ date: "2025-02-28", balance: 970, provenance: "observed" }, { date: "2026-01-01", balance: 0, provenance: "manual" }])).toEqual({ equity: 4030, balance: 970, provenance: "observed", asOf: "2025-02-28" });

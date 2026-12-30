@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "@/lib/paged-query";
 
 export interface LedgerStripAccount {
   id: string;
@@ -408,27 +409,6 @@ function getMonthEndDate(month: string, today: string): string {
   const monthNum = Number(monthStr);
   const lastDay = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
   return `${month}-${String(lastDay).padStart(2, "0")}`;
-}
-
-/** PostgREST caps a response at `db.max_rows` (1000 by default), so every
- *  read here pages rather than trusting a single request to be complete. */
-const PAGE_SIZE = 1000;
-
-async function fetchAllRows<T>(
-  runPage: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    const { data, error } = await runPage(offset, offset + PAGE_SIZE - 1);
-    if (error) {
-      throw error;
-    }
-    const page = (data ?? []) as T[];
-    rows.push(...page);
-    if (page.length < PAGE_SIZE) {
-      return rows;
-    }
-  }
 }
 
 /**

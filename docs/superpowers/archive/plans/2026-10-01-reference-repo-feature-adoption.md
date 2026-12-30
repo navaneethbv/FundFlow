@@ -7,7 +7,7 @@ The current group is 5.4 to 5.6 and 6.5 to 6.7.
 Companion documents:
 
 - `docs/reviews/2026-10-01-finance-repository-feature-comparison.md`: independent source comparison with 27 pinned source links and acceptance conditions. Its findings are merged below.
-- `docs/superpowers/plans/2026-10-01-reference-repo-implementation-prompt.md`: the prompt that drives implementation of this plan.
+- `docs/superpowers/archive/plans/2026-10-01-reference-repo-implementation-prompt.md`: the prompt that drives implementation of this plan.
 
 ## Purpose
 
@@ -308,24 +308,24 @@ Group 1 is [PR #198](https://github.com/navaneethbv/FundFlow/pull/198), consolid
 Individual PRs #192 through #197 are closed as superseded.
 All hosted checks on the consolidated PR passed at `643eda8`, including build, migration/RLS, security/static analysis, preview, and smoke tests.
 Group 2 is [PR #199](https://github.com/navaneethbv/FundFlow/pull/199) and contains 2.1, 2.2, 2.3, 3.1, 3.2, and 3.3, preserving the implementation order.
-Group 2 is implemented in `/private/tmp/fundflow-balance-quality` on `feat/data-quality-guidance`; see `docs/superpowers/specs/2026-10-01-data-quality-guidance.md` for its six-item checklist.
+Group 2 is implemented in `/private/tmp/fundflow-balance-quality` on `feat/data-quality-guidance`; see `docs/superpowers/archive/specs/2026-10-01-data-quality-guidance.md` for its six-item checklist.
 PR #198 merged to main as `5479261` on 2026-10-02 after its migrations and the two transaction-review prerequisites were applied to production.
 Group 3 is [PR #200](https://github.com/navaneethbv/FundFlow/pull/200), the six-item insights, rules, and transaction-detail batch on `feat/insights-rules-ledger`, based on PR #198's `feat/import-foundation` branch.
 No production migration or flag flip is included.
 Group 4 is [PR #202](https://github.com/navaneethbv/FundFlow/pull/202), containing items 6.2, 6.3, 6.4, 8.1, and 8.2 on `feat/ledger-interactions`, based on Group 3's branch.
 The grouped implementation has no migration and all hosted checks passed at `a375739`.
 Group 5 is [PR #203](https://github.com/navaneethbv/FundFlow/pull/203), implemented together on `feat/bills-membership-value`, based on `feat/data-quality-guidance` to keep the stack shallow.
-It contains 3.4, 3.5, 3.6, 11.1, 11.2, and 11.3; its grouped design and acceptance evidence are in `docs/superpowers/specs/2026-10-02-bills-membership-value.md`.
+It contains 3.4, 3.5, 3.6, 11.1, 11.2, and 11.3; its grouped design and acceptance evidence are in `docs/superpowers/archive/specs/2026-10-02-bills-membership-value.md`.
 The owner merged PR #203 at an earlier head before its original analysis and lint-build checks were green.
 The latest quality fixes remain on `feat/bills-membership-value` at `5264d68` and are the dependency for the current group.
 Group 6 is [PR #204](https://github.com/navaneethbv/FundFlow/pull/204) and implements 5.4, 5.5, 5.6, 6.5, 6.6, and 6.7 on `feat/rules-transaction-tools`.
-Its grouped design and acceptance evidence are in `docs/superpowers/specs/2026-10-02-rules-transactions.md`.
+Its grouped design and acceptance evidence are in `docs/superpowers/archive/specs/2026-10-02-rules-transactions.md`.
 The merchant merge acceptance is adapted to FundFlow's schema: `category_overrides` stores category-to-category mappings and has no merchant key, so it is left untouched rather than rewriting unrelated categories.
 The five maintainability findings and the reported Codacy security-rule crashes have local corrective changes and regression evidence.
 Corrective commit `a405b24` passed hosted CI, migration/RLS, smoke and Sonar's quality gate; Codacy still returned action required without GitHub diagnostics.
 Sonar's one remaining stateless-helper scope finding and the two further component crashes in the owner's Codacy log have follow-up corrections.
 Extracting the existing ledger loader and desktop row renderer reduced the local Opengrep rule run from 8.27 seconds with a partial-parse warning to 0.27 seconds without errors.
-The [quality follow-up](../../reviews/2026-10-02-transaction-tools-quality.md) lists 22 other pre-existing files that crash the same rule; the owner was asked for the broader cleanup scope.
+The [quality follow-up](../../../reviews/2026-10-02-transaction-tools-quality.md) lists 22 other pre-existing files that crash the same rule; the owner was asked for the broader cleanup scope.
 The next grouped checklist starts only after all PR #204 checks pass, as requested by the owner on 2026-10-02.
 
 ## Execution checklist

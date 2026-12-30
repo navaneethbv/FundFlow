@@ -31,7 +31,7 @@ begin
  begin
    perform public.save_manual_asset(u,body||jsonb_build_object('id',a,'version',2),'2026-03-31');
    raise exception 'Stale update accepted';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  begin
    update public.manual_account_values set provenance='estimated' where manual_account_id=a and valuation_date='2026-01-31';
    raise exception 'Estimate overwrote manual value';

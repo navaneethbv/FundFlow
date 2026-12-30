@@ -150,7 +150,7 @@ begin
       '[{"transaction_id": "77000000-0000-0000-0000-000000000001", "expected_version": "1"}]'::jsonb
     );
     raise exception 'Stale version accepted';
-  exception when sqlstate '40001' then null; end;
+  exception when sqlstate 'PT409' then null; end;
 
   -- Rejection of pending transaction
   begin
@@ -160,7 +160,7 @@ begin
       '[{"transaction_id": "77000000-0000-0000-0000-000000000003", "expected_version": "1"}]'::jsonb
     );
     raise exception 'Pending transaction review accepted';
-  exception when sqlstate '40001' then null; end;
+  exception when sqlstate 'PT409' then null; end;
 
   -- Rejection of excluded duplicate transaction
   begin
@@ -170,7 +170,7 @@ begin
       '[{"transaction_id": "77000000-0000-0000-0000-000000000005", "expected_version": "1"}]'::jsonb
     );
     raise exception 'Excluded duplicate review accepted';
-  exception when sqlstate '40001' then null; end;
+  exception when sqlstate 'PT409' then null; end;
 
   -- Rejection of foreign transaction (User B transaction submitted as User A)
   begin

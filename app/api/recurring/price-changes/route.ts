@@ -4,6 +4,8 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { writeAudit } from "@/lib/audit";
 import { createServiceClient } from "@/lib/supabase/service";
+import { runSequentially } from "@/lib/async";
+import { chunkValues } from "@/lib/postgrest-limits";
 import { detectConfirmedPriceChange } from "@/lib/recurring-price-changes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -42,13 +44,17 @@ async function loadStreamPayments(supabase: UserClient, userId: string, streamId
   if (joinError) throw joinError;
   const transactionIds = (joins ?? []).map((row) => String(row.transaction_id));
   if (transactionIds.length < 3) return NextResponse.json({ recorded: false, reason: "insufficient_history" });
-  const { data: transactions, error: transactionError } = await supabase
-    .from("transactions")
-    .select("id,date,amount")
-    .eq("user_id", userId)
-    .in("id", transactionIds);
-  if (transactionError) throw transactionError;
-  return (transactions ?? []).map((row) => ({ date: String(row.date), amount: Math.abs(Number(row.amount)) }));
+  const payments: { date: string; amount: number }[] = [];
+  await runSequentially(chunkValues(transactionIds), async (ids) => {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("id,date,amount")
+      .eq("user_id", userId)
+      .in("id", ids);
+    if (error) throw error;
+    payments.push(...(data ?? []).map((row) => ({ date: String(row.date), amount: Math.abs(Number(row.amount)) })));
+  });
+  return payments;
 }
 
 /** Service write of a confirmed change; false when it was already recorded. */

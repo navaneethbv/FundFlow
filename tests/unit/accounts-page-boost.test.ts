@@ -153,6 +153,10 @@ describe("Accounts Page Extra Branches", () => {
     expect(filteredView.groups.cash.rows[0]?.id).toBe("acc-4");
     expect(filteredView.groups.cash.rows[1]?.id).toBe("acc-1");
     expect(filteredView.groups.loan.rows).toHaveLength(0);
+    // A group's 30-day change covers the rows it shows, not the hidden ones.
+    expect(pageData.groups.cash.changes).toEqual([{ currency: "USD", amount: 200 }]);
+    expect(applyAccountsPageView(pageData, { hiddenIds: ["acc-1"], visibility: "visible" }).groups.cash.changes)
+      .not.toEqual(pageData.groups.cash.changes);
 
     // Unordered tie-breaker (same order, sort by name)
     const unorderedView = applyAccountsPageView(pageData, {

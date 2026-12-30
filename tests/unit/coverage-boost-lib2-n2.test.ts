@@ -69,7 +69,17 @@ describe("investments-data", () => {
       manual_accounts: { data: [{ id: "m1", name: "Manual" }] },
     });
     const txns = await loadInvestmentTransactions(client as unknown as SupabaseClient);
-    expect(txns[0]).toEqual({ date: "2026-07-01", amount: 5, txnSubtype: "buy" });
+    expect(txns[0]).toEqual({
+      accountId: null,
+      date: "2026-07-01",
+      amount: 5,
+      txnType: null,
+      txnSubtype: "buy",
+      currency: null,
+      securityId: null,
+      securityName: null,
+      ticker: null,
+    });
     const opts = await loadHoldingAccountOptions(client as unknown as SupabaseClient, "u1");
     expect(opts).toEqual([
       { id: "a1", name: "Account", source: "plaid" },

@@ -6,6 +6,7 @@ import { MerchantAvatar } from "@/components/ui/Avatar";
 import { merchantLogoDataUri } from "@/lib/merchant-logos";
 import { formatCurrency, roundsToZero, titleCase } from "@/lib/format";
 import { formatDate } from "@/lib/format-date";
+import type { LedgerSelection } from "@/lib/transaction-review";
 import { ledgerZebraBands, type LedgerDayGroup } from "@/lib/ledger-data";
 import {
   TransactionReviewCheckbox,
@@ -85,13 +86,13 @@ export default function MobileLedgerList({
   rows,
   dayGroups = null,
   reviewEnabled = false,
-  bulkEditEnabled = false,
+  selection = null,
   undoEnabled = false,
 }: Readonly<{
   rows: LedgerCardRow[];
   dayGroups?: Map<string, LedgerDayGroup> | null;
   reviewEnabled?: boolean;
-  bulkEditEnabled?: boolean;
+  selection?: LedgerSelection;
   undoEnabled?: boolean;
 }>) {
   const grouped = dayGroups !== null;
@@ -112,7 +113,7 @@ export default function MobileLedgerList({
               striped={(bands[index] ?? 0) % 2 === 1}
               grouped={grouped}
               reviewEnabled={reviewEnabled}
-              bulkEditEnabled={bulkEditEnabled}
+              selection={selection}
               undoEnabled={undoEnabled}
             />
           </Fragment>
@@ -127,14 +128,14 @@ type LedgerCardProps = Readonly<{
   striped: boolean;
   grouped: boolean;
   reviewEnabled: boolean;
-  bulkEditEnabled: boolean;
+  selection: LedgerSelection;
   undoEnabled: boolean;
 }>;
 
-function LedgerCardSelection({ row, reviewEnabled, bulkEditEnabled }: Pick<LedgerCardProps, "row" | "reviewEnabled" | "bulkEditEnabled">) {
+function LedgerCardSelection({ row, selection }: Pick<LedgerCardProps, "row" | "selection">) {
   return (
     <>
-      {bulkEditEnabled && (
+      {selection === "bulk" && (
         <>
           <input
             type="checkbox"
@@ -146,7 +147,7 @@ function LedgerCardSelection({ row, reviewEnabled, bulkEditEnabled }: Pick<Ledge
           <input type="hidden" data-review-version={row.id} value={row.reviewVersion ?? "1"} />
         </>
       )}
-      {reviewEnabled && (
+      {selection === "review" && (
         <div className="pt-1">
           <TransactionReviewCheckbox
             id={row.id}
@@ -252,14 +253,14 @@ function LedgerCardAmount({ row, undoEnabled }: Pick<LedgerCardProps, "row" | "u
   );
 }
 
-function LedgerCard({ row, striped, grouped, reviewEnabled, bulkEditEnabled, undoEnabled }: LedgerCardProps) {
+function LedgerCard({ row, striped, grouped, reviewEnabled, selection, undoEnabled }: LedgerCardProps) {
   return (
     <li
       data-ledger-row
       data-ledger-row-id={row.id}
       className={`flex items-start gap-3 px-4 py-3${striped ? " bg-panel-2" : ""}`}
     >
-      <LedgerCardSelection row={row} reviewEnabled={reviewEnabled} bulkEditEnabled={bulkEditEnabled} />
+      <LedgerCardSelection row={row} selection={selection} />
       <MerchantAvatar
         name={row.merchant}
         logoUrl={merchantLogoDataUri(row.merchant)}

@@ -1,5 +1,23 @@
 import { defineConfig } from "vitest/config";
+import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
+
+/**
+ * Values set in `env` win over .env.local, so fixed placeholders here made
+ * every integration test refuse to run. The configured project is passed
+ * through only when a disposable target is named; tests/setup.ts still refuses
+ * unless the two match.
+ */
+function supabaseEnv() {
+  const configured = { ...config({ path: ".env.local", processEnv: {}, quiet: true }).parsed, ...process.env };
+  const approved = Boolean(configured.TEST_SUPABASE_URL);
+  return {
+    NEXT_PUBLIC_SUPABASE_URL:
+      (approved && configured.NEXT_PUBLIC_SUPABASE_URL) || "https://example.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      (approved && configured.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) || "build-placeholder",
+  };
+}
 
 export default defineConfig({
   resolve: {
@@ -16,8 +34,7 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     restoreMocks: true,
     env: {
-      NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "build-placeholder",
+      ...supabaseEnv(),
       TZ: "UTC",
     },
     include: ["tests/**/*.test.ts", "scripts/**/*.test.ts"],

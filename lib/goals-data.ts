@@ -1,6 +1,7 @@
 import { accountDisplayLabel } from "@/lib/account-label";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dedupeRelinkedAccounts } from "@/lib/relinked-accounts";
+import { fetchAllRows } from "@/lib/paged-query";
 import {
   computeFundedGoals,
   type AccountBalanceRow,
@@ -57,12 +58,19 @@ export async function loadGoalsPageData(
         .select("goal_id,account_id,allocated_amount,use_entire_balance")
         .eq("user_id", userId)
         .limit(DEPENDENCY_LIMIT),
-      supabase
-        .from("goal_progress_events")
-        .select("goal_id,event_date,amount")
-        .eq("user_id", userId)
-        .order("event_date")
-        .limit(DEPENDENCY_LIMIT),
+      // Funded amounts sum this whole ledger, so it cannot stop at one page.
+      fetchAllRows<GoalProgressEventRow>((from, to) =>
+        supabase
+          .from("goal_progress_events")
+          .select("goal_id,event_date,amount")
+          .eq("user_id", userId)
+          .order("event_date")
+          .order("id")
+          .range(from, to),
+      ).then(
+        (data) => ({ data, error: null }),
+        (error: { code?: string }) => ({ data: null, error }),
+      ),
       supabase
         .from("accounts")
         .select("id,plaid_item_id,name,mask,current_balance,type,subtype,iso_currency_code,updated_at")

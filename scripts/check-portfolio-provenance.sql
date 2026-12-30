@@ -31,11 +31,11 @@ begin
  begin
   perform public.save_portfolio_annotation(u,'basis',h_id,0,'{"amount":100,"quantity":2,"source":"manual"}');
   raise exception 'Stale version accepted';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  begin
   perform public.save_portfolio_annotation(u,'basis',h_id,v,'{"amount":100,"quantity":3,"source":"manual"}');
   raise exception 'Changed holding quantity accepted';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  old_v=v;
  perform public.save_portfolio_annotation(u,'basis',h_id,v,null);
  v=public.save_portfolio_annotation(u,'basis',h_id,0,'{"amount":20,"quantity":2,"source":"manual"}');
@@ -43,7 +43,7 @@ begin
  begin
   perform public.save_portfolio_annotation(u,'basis',h_id,old_v,null);
   raise exception 'Old pre-reset version accepted';
- exception when serialization_failure then null; end;
+ exception when sqlstate 'PT409' then null; end;
  v=public.save_portfolio_annotation(u,'tax',investment_id,0,'{"bucket":"roth"}');
  assert (select bucket='roth' from public.account_tax_treatments where id=investment_id), 'Tax override lost';
  begin

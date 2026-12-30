@@ -8,12 +8,15 @@ import ConnectedAccounts from "@/components/investments/ConnectedAccounts";
 import HoldingsTable from "@/components/investments/HoldingsTable";
 import PerformanceChart from "@/components/investments/PerformanceChart";
 import { BasisAnalysis, TaxAnalysis, RecordedPerformance } from "@/components/investments/InvestmentAnalysis";
+import InvestmentIncomePanel from "@/components/investments/InvestmentIncomePanel";
+import RebalancePlanner from "@/components/investments/RebalancePlanner";
 import TopMovers from "@/components/investments/TopMovers";
 import PortfolioLookthrough from "@/components/investments/PortfolioLookthrough";
 import EmptyState from "@/components/ui/EmptyState";
 import Panel from "@/components/ui/Panel";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { formatCurrency, gainLossColor, inflowMarker } from "@/lib/format";
+import { formatDate } from "@/lib/format-date";
 import {
   computeTimeWeightedReturn,
   hasSufficientPerformanceData,
@@ -21,7 +24,7 @@ import {
 import {
   buildInvestmentsPage,
   buildInvestmentAccountCoverage,
-  externalFlowsFromTransactions,
+  portfolioExternalFlows,
 } from "@/lib/investments";
 import {
   loadHoldingAccountOptions,
@@ -31,6 +34,9 @@ import {
   loadInvestmentSyncStatus,
   loadInvestmentTransactions,
 } from "@/lib/investments-data";
+import { buildInvestmentIncome } from "@/lib/investment-income";
+import { readAllocationTargets } from "@/lib/portfolio-targets";
+import { resolveViewerToday } from "@/lib/report-period";
 import { loadHoldingLookthrough } from "@/lib/portfolio-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -39,6 +45,24 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Investments",
 };
+
+/**
+ * The change is between the two newest valuations, which are not always today
+ * and yesterday, so it says which date it is measured from.
+ */
+function LatestChange({ page, currency }: Readonly<{
+  page: ReturnType<typeof buildInvestmentsPage>;
+  currency: string;
+}>) {
+  const since = page.balanceHistory.at(-2)?.date;
+  if (!page.dayChange || !since) return null;
+  return (
+    <span data-money className="ml-2" style={{ color: gainLossColor(page.dayChange.amount) }}>
+      {inflowMarker(page.dayChange.amount)}
+      {formatCurrency(page.dayChange.amount, currency)} ({page.dayChange.pct.toFixed(1)}%) since {formatDate(since)}
+    </span>
+  );
+}
 
 export default async function InvestmentsPage() {
   if (!isFeatureEnabled("investmentsPage")) notFound();
@@ -57,6 +81,8 @@ export default async function InvestmentsPage() {
     investmentAccounts,
     itemStatus,
     lookthroughRecords,
+    profileResult,
+    today,
   ] = await Promise.all([
     loadHoldings(supabase),
     loadHoldingSnapshots(supabase),
@@ -65,7 +91,11 @@ export default async function InvestmentsPage() {
     loadInvestmentAccounts(supabase, user.id),
     loadInvestmentSyncStatus(supabase, user.id),
     isFeatureEnabled("portfolioLookthrough") ? loadHoldingLookthrough(supabase, user.id) : Promise.resolve([]),
+    supabase.from("profiles").select("dashboard_prefs").eq("id", user.id).maybeSingle(),
+    resolveViewerToday(supabase, user.id),
   ]);
+
+  if (profileResult.error) throw profileResult.error;
 
   const coverage = buildInvestmentAccountCoverage(investmentAccounts, holdings);
   const page = buildInvestmentsPage(holdings, snapshots);
@@ -100,7 +130,7 @@ export default async function InvestmentsPage() {
     </Panel>
   ) : null;
   const currency = "USD"; // Households and Plaid both settle on USD today; see lib/format's UNKNOWN_CURRENCY fallback elsewhere.
-  const externalFlows = externalFlowsFromTransactions(investmentTransactions);
+  const externalFlows = portfolioExternalFlows(holdings, snapshots, investmentTransactions);
   const returns = hasSufficientPerformanceData(page.balanceHistory)
     ? computeTimeWeightedReturn({
         valuations: page.balanceHistory,
@@ -156,6 +186,12 @@ export default async function InvestmentsPage() {
             </Panel>
           </div>
         </div>
+        <RebalancePlanner
+          initial={readAllocationTargets(profileResult.data?.dashboard_prefs)}
+          subtotals={page.byClass.map(({ label, subtotal }) => ({ label, subtotal }))}
+          currency={currency}
+        />
+        <InvestmentIncomePanel income={buildInvestmentIncome(investmentTransactions, today)} />
       </div>
     );
   }
@@ -172,17 +208,7 @@ export default async function InvestmentsPage() {
                   {formatCurrency(totalDisplay, currency)}
                 </span>{" "}
                 total
-                {page.dayChange && (
-                  <span
-                    data-money
-                    className="ml-2"
-                    style={{ color: gainLossColor(page.dayChange.amount) }}
-                  >
-                    {inflowMarker(page.dayChange.amount)}
-                    {formatCurrency(page.dayChange.amount, currency)} (
-                    {page.dayChange.pct.toFixed(1)}%) today
-                  </span>
-                )}
+                <LatestChange page={page} currency={currency} />
               </span>
             </span>
           }

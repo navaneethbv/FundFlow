@@ -5,7 +5,7 @@ import Badge from "@/components/ui/Badge";
 import CategoryChip from "@/components/ui/CategoryChip";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { Eye, EyeOff } from "@/components/ui/icons";
-import { formatCurrency } from "@/lib/format";
+import { currencySymbol, formatCurrency } from "@/lib/format";
 import { usePopoverMenu } from "@/lib/use-popover-menu";
 import type {
   BudgetGroup,
@@ -53,15 +53,6 @@ export function validatePlannedAmount(
  * a `<input type="number">` rather than a list of click targets —
  * forcing an ill-fitting shape onto the shared primitive.
  */
-/** "$" for USD: the prefix shown beside an editable amount. */
-function currencySymbol(currency: string): string {
-  return (
-    new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol" })
-      .formatToParts(0)
-      .find((part) => part.type === "currency")?.value ?? currency
-  );
-}
-
 function RowMenu({
   line,
   disabled,

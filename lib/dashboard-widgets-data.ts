@@ -95,6 +95,8 @@ export const EMPTY_CUMULATIVE_SPEND: CumulativeSpendView = {
 export interface DashboardInvestmentSummary {
   total: number;
   dayChange: { amount: number; pct: number } | null;
+  /** Date of the valuation `dayChange` is measured from. */
+  dayChangeSince?: string;
   topMovers: {
     id: string;
     name: string;
@@ -151,6 +153,9 @@ export async function loadDashboardInvestmentSummary(
     .sort((left, right) => right.localeCompare(left))
     .slice(0, 2);
   const latestDateSet = new Set(latestDates);
+  // Movers compare the two newest dates only. The total's change reads the whole
+  // window, so an account that missed its latest sync keeps its last value.
+  const { dayChange } = buildInvestmentsPage(holdings, snapshots);
   const page = buildInvestmentsPage(
     holdings,
     snapshots.filter((row) => latestDateSet.has(row.snapshotDate)),
@@ -161,9 +166,12 @@ export async function loadDashboardInvestmentSummary(
   const total = coverage.total > 0 ? coverage.total : page.total;
   const result: DashboardInvestmentSummary = {
     total,
-    dayChange: page.dayChange,
+    dayChange,
     topMovers: page.topMovers?.slice(0, 3) ?? null,
   };
+  if (dayChange && latestDates[1]) {
+    result.dayChangeSince = latestDates[1];
+  }
   if (total > 0 && !hasHoldings) {
     result.hasHoldings = false;
   }

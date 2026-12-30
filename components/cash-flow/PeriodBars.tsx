@@ -4,7 +4,7 @@ import type { PeriodCashFlow } from "@/lib/cash-flow";
 function compactCurrency(value: number, currency: string): string {
   if (!/^[A-Z]{3}$/.test(currency)) {
     return value.toLocaleString("en-US", {
-      maximumFractionDigits: 1,
+      minimumFractionDigits: 0, maximumFractionDigits: 1,
       notation: "compact",
     });
   }
@@ -12,12 +12,12 @@ function compactCurrency(value: number, currency: string): string {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency,
-      maximumFractionDigits: 1,
+      minimumFractionDigits: 0, maximumFractionDigits: 1,
       notation: "compact",
     }).format(value);
   } catch {
     return value.toLocaleString("en-US", {
-      maximumFractionDigits: 1,
+      minimumFractionDigits: 0, maximumFractionDigits: 1,
       notation: "compact",
     });
   }

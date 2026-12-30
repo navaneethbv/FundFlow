@@ -1,4 +1,5 @@
 import BankConnections from "@/components/accounts/BankConnections";
+import { fetchAllRows } from "@/lib/paged-query";
 import { historyProvenance, HISTORY_PROVENANCE_LABELS, type HistoryProvenance } from "@/lib/history-provenance";
 import { manualAssetsEnabled, manualBalanceTable } from "@/lib/manual-asset-flags";
 import { loadCarriedReviews } from "@/lib/balance-quality-data";
@@ -227,30 +228,35 @@ export default async function AccountsPage({
       "id,user_id,name,account_type,balance,include_in_net_worth,updated_at",
     )
     .order("name");
-  let snapshotQuery = supabase
-    .from("account_balance_snapshots")
-    .select(
-      accountSnapshotColumns(),
-    )
-    .gte("snapshot_date", historyStart(params.range))
-    .order("snapshot_date");
+  // One row per account per day: ten accounts pass one page of results in
+  // about three months, and an unpaged read drops the newest days first.
+  const snapshotsPromise = fetchAllRows<SnapshotRow>((from, to) => {
+    let query = supabase
+      .from("account_balance_snapshots")
+      .select(accountSnapshotColumns())
+      .gte("snapshot_date", historyStart(params.range))
+      .order("snapshot_date")
+      .order("id")
+      .range(from, to);
+    if (queryUserId) query = query.eq("user_id", queryUserId);
+    return query;
+  });
   if (queryUserId) {
     accountsQuery = accountsQuery.eq("user_id", queryUserId);
     manualQuery = manualQuery.eq("user_id", queryUserId);
-    snapshotQuery = snapshotQuery.eq("user_id", queryUserId);
   }
 
   const [
     accountsResult,
     manualResult,
-    snapshotResult,
+    snapshotRows,
     itemResult,
     profileResult,
     connectionsResult,
   ] = await Promise.all([
     accountsQuery,
     manualQuery,
-    snapshotQuery,
+    snapshotsPromise,
     supabase.rpc("visible_institutions"),
     supabase
       .from("profiles")
@@ -263,7 +269,6 @@ export default async function AccountsPage({
   assertQueryResults([
     accountsResult,
     manualResult,
-    snapshotResult,
     itemResult,
     profileResult,
     connectionsResult,
@@ -325,9 +330,7 @@ export default async function AccountsPage({
       includeInNetWorth: account.include_in_net_worth,
     })),
   ];
-  const rawSnapshots = (
-    (snapshotResult.data ?? []) as unknown as SnapshotRow[]
-  ).map((snapshot) => ({
+  const rawSnapshots = snapshotRows.map((snapshot) => ({
     id: snapshot.id,
     observedAt: snapshot.captured_at,
     ...(isFeatureEnabled("historyProvenance") ? {
@@ -383,6 +386,14 @@ export default async function AccountsPage({
       params.range === "90" || params.range === "365" ? params.range : "30",
     summary: params.summary === "percent" ? "percent" : "totals",
   };
+  const rangeHref = (range: string) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries({ ...filterValues, range })) {
+      if (value) query.set(key, value);
+    }
+    return `/accounts?${query.toString()}`;
+  };
+  const rangeHrefs = { 90: rangeHref("90"), 365: rangeHref("365") };
   const allRows = Object.values(built.groups).flatMap((group) => group.rows);
 
   // Reconcile is the caller's own ledger; household-shared rows are excluded.
@@ -455,7 +466,13 @@ export default async function AccountsPage({
         />
       ) : (
         <>
-          <NetWorthHero summary={built.summary} historyStartsOn={built.historyStartsOn} />
+          <NetWorthHero
+            summary={built.summary}
+            historyStartsOn={built.historyStartsOn}
+            key={filterValues.range}
+            loadedDays={Number(filterValues.range)}
+            rangeHrefs={rangeHrefs}
+          />
           <AccountsFilters
             current={filterValues}
             institutions={institutions}

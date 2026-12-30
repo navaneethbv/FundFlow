@@ -7,6 +7,7 @@ import { manualAssetsEnabled } from "@/lib/manual-asset-flags";
 import { parsePortfolioInput } from "@/lib/portfolio-input";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getClientIp, writeAudit } from "@/lib/audit";
+import { isConflictError } from "@/lib/db-conflict";
 
 export async function POST(request: Request) {
   const auth = await requireUser();
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
       p_user_id: auth.user.id, p_kind: input.kind, p_id: input.id, p_version: input.version, p_data: input.data,
     });
     if (error?.code === "P0002") return NextResponse.json({ error: "Owned record not found" }, { status: 404 });
-    if (error?.code === "40001") return NextResponse.json({ error: "Record changed. Reload before saving." }, { status: 409 });
+    if (isConflictError(error)) return NextResponse.json({ error: "Record changed. Reload before saving." }, { status: 409 });
     if (error?.code === "23505") return NextResponse.json({ error: "This liability is already linked to a property." }, { status: 409 });
     if (error) throw error;
     if (!Number.isInteger(data)) throw new Error("Annotation save returned no version");

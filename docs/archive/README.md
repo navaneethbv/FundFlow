@@ -44,12 +44,16 @@ records in this archive.
 | [`ui-review-remediation-2026-08-28.md`](ui-review-remediation-2026-08-28.md) | 2026-08-28 | PR #134 remediation evidence. |
 | [`ui-review-remediation-prompt-2026-08-28.md`](ui-review-remediation-prompt-2026-08-28.md) | 2026-08-28 | Historical implementation prompt for PR #134. |
 
+| [`TODO-checkpoints-2026.md`](TODO-checkpoints-2026.md) | 2026-07 to 12 | [`../TODO.md`](../TODO.md) |
+| [`HANDOFF-2026-08-to-12.md`](HANDOFF-2026-08-to-12.md) | 2026-08 to 12 | [`../HANDOFF.md`](../HANDOFF.md) |
+| [`QA-release-evidence-2026-08.md`](QA-release-evidence-2026-08.md) | 2026-08 | [`../QA.md`](../QA.md) |
+| [`FundFlow-UI-and-Monarch-Parity-Findings-2026-09-03.md`](FundFlow-UI-and-Monarch-Parity-Findings-2026-09-03.md) | 2026-09-03 | [`../MONARCH_PARITY.md`](../MONARCH_PARITY.md) |
+
 ## Shipped plans and specs
 
 Implementation plans and design specs whose work has landed live in
 [`../superpowers/archive/`](../superpowers/archive/). The 14-phase Monarch
 parity program, the register rollout, the frontend review, and the hybrid
 recurring work are historical records there.
-The active parity follow-up remains in
-`../superpowers/plans/2026-09-03-fundflow-ui-and-monarch-parity-remediation.md`.
-Plans still in flight stay in `../superpowers/plans/`.
+The September to October 2026 plans were moved there on 2026-12-30.
+Put a new plan in `../superpowers/plans/` and move it here when it ships.

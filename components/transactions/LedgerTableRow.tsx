@@ -9,6 +9,7 @@ import { merchantLogoDataUri } from "@/lib/merchant-logos";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { formatCurrency, roundsToZero, titleCase } from "@/lib/format";
 import { formatDate } from "@/lib/format-date";
+import type { LedgerSelection } from "@/lib/transaction-review";
 import type { LedgerProjectedRow } from "@/lib/ledger-projection";
 import type { LedgerDayGroup } from "@/lib/ledger-data";
 
@@ -41,15 +42,14 @@ interface LedgerTableRowProps {
   reviewVersion?: string | null;
   reviewEligible?: boolean;
   reviewStateMissing?: boolean;
-  bulkEditEnabled?: boolean;
+  selection?: LedgerSelection;
   keyboardEnabled?: boolean;
   undoEnabled?: boolean;
 }
 
 /** Columns a day-group header spans; must match the header row's cells. */
-function ledgerColumnCount(reviewEnabled: boolean, bulkEditEnabled: boolean, visibleColumns: ReadonlySet<string>): number {
-  let count = reviewEnabled ? 5 : 4;
-  if (bulkEditEnabled) count += 1;
+function ledgerColumnCount(selection: LedgerSelection, visibleColumns: ReadonlySet<string>): number {
+  let count = selection ? 5 : 4;
   if (visibleColumns.has("category")) count += 1;
   if (visibleColumns.has("account")) count += 1;
   return count;
@@ -193,11 +193,11 @@ export default function LedgerTableRow({
   reviewVersion = null,
   reviewEligible = false,
   reviewStateMissing = false,
-  bulkEditEnabled = false,
+  selection = null,
   keyboardEnabled = false,
   undoEnabled = false,
 }: Readonly<LedgerTableRowProps>) {
-  const columnCount = ledgerColumnCount(reviewEnabled, bulkEditEnabled, visibleColumns);
+  const columnCount = ledgerColumnCount(selection, visibleColumns);
   const merchant = row.merchant || "Unknown";
   const currency = row.iso_currency_code ?? "USD";
   const isMoneyIn = row.amount < 0 && !roundsToZero(row.amount);
@@ -219,8 +219,8 @@ export default function LedgerTableRow({
           zebraBand % 2 === 1 ? " bg-panel-2" : ""
         }`}
       >
-        {bulkEditEnabled && <BulkSelectCell id={row.id} merchant={merchant} reviewVersion={reviewVersion} />}
-        {reviewEnabled && (
+        {selection === "bulk" && <BulkSelectCell id={row.id} merchant={merchant} reviewVersion={reviewVersion} />}
+        {selection === "review" && (
           <td className="w-10 px-3 py-3 align-top text-center">
             <TransactionReviewCheckbox
               id={row.id}

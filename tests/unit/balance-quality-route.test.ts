@@ -84,6 +84,7 @@ describe("balance review decisions", () => {
   );
   it.each([
     ["40001", 409],
+    ["PT409", 409],
     ["P0002", 404],
     ["22023", 400],
     ["unknown", 500],

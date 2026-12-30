@@ -126,6 +126,8 @@ suite("sync transactions DB integration & mock Plaid", () => {
     expect(mockTransactionsSync).toHaveBeenCalledWith({
       access_token: "dummy-token",
       cursor: undefined,
+      count: 500,
+      options: { include_original_description: true },
     });
 
     // Verify result counts
@@ -314,9 +316,10 @@ suite("sync transactions DB integration & mock Plaid", () => {
     // Since first item failed, total should represent the successful syncs (0/0/0)
     expect(total).toEqual({ added: 0, modified: 0, removed: 0 });
 
-    // Verify first item status is error
+    // An outage needs no action from the user, so the item stays active for the
+    // next run to retry; only its error code records the failure.
     const firstItem = await getItem(userId, itemDbId);
-    expect(firstItem!.status).toBe("error");
+    expect(firstItem!.status).toBe("active");
     expect(firstItem!.error_code).toBe("sync_failed");
 
     // Verify second item status is active (success)

@@ -31,6 +31,19 @@ export interface InsightInputs {
     lastActivity: string | null;
   }[];
   reserves: { id: string; name: string; target: number; funded: number }[];
+  /** Every account's name by id, for signals that are not limited to cash. */
+  accountNames?: ReadonlyMap<string, string>;
+  /** Cash accounts with a recent balance and their next known money movements. */
+  cashOutlook?: {
+    accountId: string;
+    name: string;
+    balance: number;
+    events: { name: string; date: string; amount: number }[]; // positive = money out
+  }[];
+  /** This month's recurring expenses, paid and still due. Null when unknown. */
+  monthlyCommitments?: number | null;
+  /** Month-end net worth, oldest first. */
+  netWorthHistory?: { month: string; value: number }[];
 }
 function insight(
   type: InsightType,
@@ -202,6 +215,102 @@ function savingsSignal(input: InsightInputs): Insight[] {
     ),
   ];
 }
+const FEE_WINDOW_DAYS = 90;
+const MIN_FEE_TOTAL = 10;
+function bankFeeSignals(
+  rows: CanonicalFinanceTransaction[],
+  input: InsightInputs,
+): Insight[] {
+  const start = addDays(input.today, 1 - FEE_WINDOW_DAYS);
+  const fees = rows.filter(
+    (row) => row.groupKey === "BANK_FEES" && row.accountId !== null && row.date >= start,
+  );
+  const out: Insight[] = [];
+  for (const [accountId, group] of groupBy(fees, (row) => row.accountId!)) {
+    // Refunded fees arrive as negative rows and cancel the charge.
+    const total = group.reduce((sum, row) => sum + row.signedAmount, 0);
+    if (total < MIN_FEE_TOTAL) continue;
+    const count = group.filter((row) => row.signedAmount > 0).length;
+    out.push(
+      insight(
+        "bank_fees",
+        `${accountId}:${input.today.slice(0, 7)}`,
+        "Bank fees and interest are adding up",
+        `${input.accountNames?.get(accountId) ?? "Account"}: ${formatCurrency(total)} from ${count} ${count === 1 ? "charge" : "charges"} in the last ${FEE_WINDOW_DAYS} days, after refunds.`,
+      ),
+    );
+  }
+  return out;
+}
+/** Walks each account forward and reports the first day a bill is not covered. */
+function uncoveredBillSignals(input: InsightInputs): Insight[] {
+  const out: Insight[] = [];
+  for (const account of input.cashOutlook ?? []) {
+    let running = account.balance;
+    // Money in before money out on the same day, so a payday covers its bills.
+    const events = account.events.toSorted(
+      (a, b) => a.date.localeCompare(b.date) || a.amount - b.amount,
+    );
+    for (const event of events) {
+      running -= event.amount;
+      if (event.amount <= 0 || running >= 0) continue;
+      out.push(
+        insight(
+          "bill_not_covered",
+          `${account.accountId}:${event.date}`,
+          "An upcoming bill may not be covered",
+          `${event.name} (${formatCurrency(event.amount)}) is expected on ${event.date}. ${account.name} holds ${formatCurrency(account.balance)}, which is ${formatCurrency(-running)} short after the bills and income expected by then.`,
+        ),
+      );
+      break;
+    }
+  }
+  return out;
+}
+const COMMITMENT_SHARE = 0.5;
+function commitmentSignal(input: InsightInputs): Insight[] {
+  const start = input.today.slice(0, 7) + "-01";
+  if (!input.monthlyCommitments || input.historyStart > addMonths(start, -3)) return [];
+  const incomes = [-3, -2, -1].map((offset) => {
+    const month = addMonths(start, offset).slice(0, 7);
+    return -input.transactions
+      .filter((row) => !row.pending && row.flow === "income" && row.date.startsWith(month) && !EXCLUDED_PFC.has(row.groupKey))
+      .reduce((sum, row) => sum + row.signedAmount, 0);
+  });
+  if (incomes.some((income) => income <= 0)) return [];
+  const usual = median(incomes);
+  const share = input.monthlyCommitments / usual;
+  if (share < COMMITMENT_SHARE) return [];
+  return [
+    insight(
+      "fixed_commitments_ratio",
+      start,
+      "Recurring bills take a large share of income",
+      `Recurring expenses this month come to ${formatCurrency(input.monthlyCommitments)}, ${(share * 100).toFixed(0)}% of your median monthly income of ${formatCurrency(usual)} over the last three full months.`,
+    ),
+  ];
+}
+const MILESTONES = [0, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 750_000];
+function highestMilestone(value: number): number | null {
+  if (value >= 1_000_000) return Math.floor(value / 1_000_000) * 1_000_000;
+  return MILESTONES.findLast((milestone) => value >= milestone) ?? null;
+}
+/** Reports a milestone only the first time recorded history reaches it. */
+function milestoneSignal(input: InsightInputs): Insight[] {
+  const history = input.netWorthHistory ?? [];
+  const latest = history.at(-1);
+  if (!latest || history.length < 2 || latest.month !== input.today.slice(0, 7)) return [];
+  const milestone = highestMilestone(latest.value);
+  if (milestone === null || history.slice(0, -1).some((point) => point.value >= milestone)) return [];
+  return [
+    insight(
+      "net_worth_milestone",
+      String(milestone),
+      milestone === 0 ? "Your net worth is now positive" : `Net worth passed ${formatCurrency(milestone)}`,
+      `Recorded net worth is ${formatCurrency(latest.value)}, up from ${formatCurrency(history.at(-2)!.value)} at the previous monthly snapshot. This is the first time it has reached this level since records began in ${history[0]!.month}.`,
+    ),
+  ];
+}
 export function generateInsights(input: InsightInputs): Insight[] {
   const start = input.today.slice(0, 7) + "-01";
   const validRows = input.transactions.filter(
@@ -223,6 +332,10 @@ export function generateInsights(input: InsightInputs): Insight[] {
     ...merchantSignals(parentRows, input),
     ...categorySignals(validRows, input),
     ...savingsSignal(input),
+    ...bankFeeSignals(validRows, input),
+    ...uncoveredBillSignals(input),
+    ...commitmentSignal(input),
+    ...milestoneSignal(input),
   ];
   for (const bill of input.bills) {
     if (!bill.overdue || bill.dueDate >= input.today || bill.amount <= 0)

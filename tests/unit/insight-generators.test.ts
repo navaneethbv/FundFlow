@@ -165,4 +165,49 @@ describe("explained insights", () => {
     ]);
     expect(signals[1]?.details.body).toContain("gap of $1,000.00");
   });
+  it("totals bank fees per account after refunds", () => {
+    const fee = (id: string, amount: number, accountId = "a", date = "2026-09-02") => ({
+      ...row(id, date, amount), groupKey: "BANK_FEES", categoryKey: "BANK_FEES", accountId, merchant: id,
+    });
+    const signals = generateInsights({
+      ...input([fee("one", 12), fee("two", 35), fee("back", -35), fee("small", 9, "b"), fee("old", 90, "b", "2026-07-02")]),
+      accountNames: new Map([["a", "Checking"]]),
+    }).filter((s) => s.type === "bank_fees");
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.subjectKey).toBe("bank_fees:a:2026-10");
+    expect(signals[0]?.details.body).toContain("Checking: $12.00 from 2 charges");
+  });
+  it("reports the first uncovered bill, counting income that lands first", () => {
+    const outlook = (events: { name: string; date: string; amount: number }[]) => generateInsights({
+      ...input(), cashOutlook: [{ accountId: "a", name: "Checking", balance: 500, events }],
+    });
+    const rent = { name: "Rent", date: "2026-10-15", amount: 900 };
+    const signals = outlook([{ name: "Power", date: "2026-10-20", amount: 80 }, rent]);
+    expect(signals.map((s) => s.subjectKey)).toEqual(["bill_not_covered:a:2026-10-15"]);
+    expect(signals[0]?.details.body).toContain("$400.00 short");
+    expect(outlook([rent, { name: "Pay", date: "2026-10-15", amount: -1000 }])).toEqual([]);
+    expect(outlook([rent, { name: "Pay", date: "2026-10-16", amount: -1000 }])).toHaveLength(1);
+  });
+  it("compares commitments with median income from three full months", () => {
+    const pay = (id: string, date: string, amount: number) => ({ ...row(id, date, -amount), flow: "income" as const, groupKey: "INCOME" });
+    const incomes = [pay("j", "2026-07-01", 4000), pay("a", "2026-08-01", 9000), pay("s", "2026-09-01", 4000)];
+    const types = (commitments: number | null, rows = incomes) =>
+      generateInsights({ ...input(rows), monthlyCommitments: commitments }).map((s) => s.type).filter((t) => t === "fixed_commitments_ratio");
+    expect(types(2000)).toHaveLength(1);
+    expect(types(1999)).toHaveLength(0);
+    expect(types(null)).toHaveLength(0);
+    expect(types(3000, incomes.slice(1))).toHaveLength(0);
+  });
+  it("reports a net worth milestone only the first time it is reached", () => {
+    const keys = (values: number[], lastMonth = "2026-10") => generateInsights({
+      ...input(),
+      netWorthHistory: values.map((value, i) => ({ month: i === values.length - 1 ? lastMonth : `2026-0${i + 1}`, value })),
+    }).map((s) => s.subjectKey);
+    expect(keys([90_000, 120_000])).toEqual(["net_worth_milestone:100000"]);
+    expect(keys([110_000, 90_000, 120_000])).toEqual([]);
+    expect(keys([-500, 20])).toEqual(["net_worth_milestone:0"]);
+    expect(keys([1_900_000, 2_100_000])).toEqual(["net_worth_milestone:2000000"]);
+    expect(keys([120_000])).toEqual([]);
+    expect(keys([90_000, 120_000], "2026-09")).toEqual([]);
+  });
 });

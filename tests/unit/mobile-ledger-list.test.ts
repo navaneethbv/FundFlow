@@ -191,6 +191,7 @@ describe("MobileLedgerList", () => {
             },
           ],
           reviewEnabled: true,
+          selection: "review",
         }),
       );
       expect(html).toContain('id="mobile-select-txn-review-row-1"');
