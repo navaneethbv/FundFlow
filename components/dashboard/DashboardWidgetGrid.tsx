@@ -36,6 +36,7 @@ import type { DashboardInvestmentSummary } from "@/lib/dashboard-widgets-data";
  */
 
 export interface DashboardWidgetGridData {
+  budgetEnvelopes?: import("@/lib/planning").BudgetEnvelope[];
   budgetGroups: DashboardBudgetGroup[];
   netWorthHistory: { month: string; netWorth: number }[];
   recurringStatuses: UpcomingRecurringItem[];
@@ -89,6 +90,7 @@ export default function DashboardWidgetGrid({
         return (
           <BudgetWidget
             groups={data.budgetGroups}
+            envelopes={data.budgetEnvelopes}
             currency={currency}
             month={month}
             today={today}

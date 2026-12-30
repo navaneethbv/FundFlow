@@ -37,11 +37,13 @@ export default function CumulativeCompareChart({
   monthLabel,
   previousMonthLabel,
   valueFormatter = compactCurrency,
+  tableFormatter = valueFormatter,
 }: Readonly<{
   days: CumulativeSpendDay[];
   monthLabel: string;
   previousMonthLabel: string;
   valueFormatter?: (value: number) => string;
+  tableFormatter?: (value: number) => string;
 }>) {
   if (days.length === 0) {
     return <p className="py-4 text-sm text-muted">No spending yet.</p>;
@@ -214,14 +216,14 @@ export default function CumulativeCompareChart({
                 >
                   <td className="py-1 pr-2">{row.day}</td>
                   <td data-money className="py-1 pr-2">
-                    {row.thisMonth === null ? "—" : valueFormatter(row.thisMonth)}
+                    {row.thisMonth === null ? "—" : tableFormatter(row.thisMonth)}
                   </td>
                   <td data-money className="py-1 pr-2">
                     {/* Forward-filled: the previous month ended, so its total did
                         not change. Plotting it would imply a day that existed. */}
                     {row.lastMonth === null && lastMonthFinal === null
                       ? "—"
-                      : valueFormatter(row.lastMonth ?? lastMonthFinal ?? 0)}
+                      : tableFormatter(row.lastMonth ?? lastMonthFinal ?? 0)}
                   </td>
                 </tr>
               ))}
