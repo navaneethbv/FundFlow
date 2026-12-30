@@ -23,7 +23,7 @@
     "@supabase/supabase-js": "^2.121.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.96.0",
+    "lucide-react": "^1.97.0",
     "next": "^16.5.3",
     "nodemailer": "^11.4.1",
     "pdfkit": "^0.21.0",
