@@ -29,9 +29,13 @@ function PageAmounts({ rows }: Readonly<{ rows: LedgerProjectedRow[] }>) {
 function AmountStats({ currency, amounts }: Readonly<{ currency: string; amounts: number[] }>) {
   const sorted = [...amounts].sort((a, b) => a - b);
   const count = sorted.length;
-  const median = (sorted[Math.floor((count - 1) / 2)]! + sorted[Math.floor(count / 2)]!) / 2;
+  const lower = sorted.at(Math.floor((count - 1) / 2));
+  const upper = sorted.at(Math.floor(count / 2));
+  const largest = sorted.at(-1);
+  if (lower === undefined || upper === undefined || largest === undefined) return null;
+  const median = (lower + upper) / 2;
   const metrics = [
-    ["Largest transaction", sorted[count - 1]!],
+    ["Largest transaction", largest],
     ["Average transaction", sorted.reduce((sum, amount) => sum + amount, 0) / count],
     ["Median transaction", median],
   ] as const;
