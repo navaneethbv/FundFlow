@@ -10,7 +10,7 @@ describe("isConflictError", () => {
 });
 
 it("adds no function that raises the endlessly retried SQLSTATE 40001", () => {
-  const fixedBy = "20261230060000";
+  const fixedBy = "20261230161101";
   const offenders = readdirSync("supabase/migrations")
     .filter((name) => name.slice(0, 14) > fixedBy)
     .filter((name) => /errcode\s*=\s*'40001'|raise\s+serialization_failure/i

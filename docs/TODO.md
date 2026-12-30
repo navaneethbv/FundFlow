@@ -10,9 +10,6 @@ Shipped work and older checkpoints are in [the archive](archive/README.md); hidd
   The app reaches the send step and then cannot confirm delivery.
   The October investigation traced this to the email provider rejecting recipients until a sender domain is verified.
   Verify a domain with the provider, set `SMTP_FROM` to it, then reconcile the delivery journal before retrying ([how](ARCHITECTURE.md#subsystem-invariants-in-full)).
-- **Apply two migrations to production**, in this order:
-  1. `20261230060000_conflict_errors_without_retry.sql` stops a save conflict from hanging ([why](ARCHITECTURE.md#conflicting-writes)). It works with the old and new app code.
-  2. `20261230060100_explicit_data_api_grants.sql` should change nothing in production. New Supabase projects need it.
 - **Choose which hidden features to turn on.** See [the flag guide](FEATURE_FLAGS.md).
 - **Add a CI test account.** Without `E2E_EMAIL` and `E2E_PASSWORD`, CI skips 58 of the 70 full-app browser tests. The account must hold no real data and have no MFA.
 - **Move to a custom domain.** Security software has flagged the shared `vercel.app` address as phishing. Update `NEXT_PUBLIC_APP_URL` when it moves.

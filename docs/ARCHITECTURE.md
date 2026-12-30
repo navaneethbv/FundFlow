@@ -562,7 +562,7 @@ Invariants:
 
 Several saves check that the record has not changed since it was read. When it has, the database function raises `PT409` and the route answers 409 with a "changed, reload" message.
 Never raise `40001` or `serialization_failure` for this. PostgREST treats those as "retry", repeats the call without limit, never answers, and holds a database connection even after the browser leaves.
-`isConflictError` in `lib/db-conflict.ts` recognises both codes, so the app works before and after `20261230060000_conflict_errors_without_retry.sql`.
+`isConflictError` in `lib/db-conflict.ts` recognises both codes, so the app works before and after `20261230161101_conflict_errors_without_retry.sql`.
 `tests/unit/db-conflict.test.ts` fails if a later migration raises `40001`.
 
 ## Shared recurring inputs

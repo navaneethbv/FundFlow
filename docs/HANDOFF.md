@@ -25,8 +25,8 @@ Every page was opened, and the main save actions were run as the owner and, wher
 | Transactions page scrolled sideways on tablets | Hidden features on |
 | Integration tests could not reach any database | Developers |
 
-**Production database.** `20261230044204_money_health_insight_preferences.sql` is applied and verified.
-Two later migrations are not; see [TODO](TODO.md#needs-the-owner).
+**Production database.** The three December 30 migrations are applied and verified.
+The conflict fix changed all nine functions, and the grants migration left existing permissions unchanged.
 Production records `transaction_datetime` as `20261116171302` while the file is `20261025090000`. The SQL is safe to run twice.
 
 **To resume.** Run the app against a local stack as described in [the QA runbook](QA.md#local-test-stack).
