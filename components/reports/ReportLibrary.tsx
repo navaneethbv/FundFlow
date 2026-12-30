@@ -11,22 +11,26 @@ export default function ReportLibrary({ reports, filters }: Readonly<{
   filters: ReportFilters;
 }>) {
   const [mode, setMode] = useState<"save" | "manage" | null>(null);
+  function close() {
+    setMode(null);
+  }
+
   return (
     <>
-      <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => setMode("manage")}>
+      <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => { setMode("manage"); }}>
         Saved reports ({reports.length})
       </Button>
-      <Button type="button" aria-haspopup="dialog" onClick={() => setMode("save")}>Save</Button>
-      <Modal open={mode !== null} onClose={() => setMode(null)} placement="sheet" ariaLabel={mode === "save" ? "Save report" : "Saved reports"} className="max-w-2xl">
+      <Button type="button" aria-haspopup="dialog" onClick={() => { setMode("save"); }}>Save</Button>
+      <Modal open={mode !== null} onClose={close} placement="sheet" ariaLabel={mode === "save" ? "Save report" : "Saved reports"} className="max-w-2xl">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm text-muted">{filters.start} – {filters.end}</span>
-          <Button type="button" variant="ghost" onClick={() => setMode(null)}>Done</Button>
+          <Button type="button" variant="ghost" onClick={close}>Done</Button>
         </div>
         <SavedReportsSection
           reports={reports}
           currentFilters={filters}
           mode={mode ?? "manage"}
-          onDone={() => setMode(null)}
+          onDone={close}
         />
       </Modal>
     </>
