@@ -121,6 +121,7 @@ export async function loadHoldingSnapshots(
 
 interface InvestmentTransactionQueryRow {
   account_id: string | null;
+  security_id: string | null;
   date: string;
   amount: number | string;
   txn_type: string | null;
@@ -136,7 +137,7 @@ export async function loadInvestmentTransactions(
   const data = await fetchAllRows<InvestmentTransactionQueryRow>((from, to) =>
     supabase
       .from("investment_transactions")
-      .select("account_id, date, amount, txn_type, txn_subtype, iso_currency_code, securities(name, ticker)")
+      .select("account_id, security_id, date, amount, txn_type, txn_subtype, iso_currency_code, securities(name, ticker)")
       .eq("is_active", true)
       .order("date", { ascending: true })
       .order("id", { ascending: true })
@@ -149,6 +150,7 @@ export async function loadInvestmentTransactions(
     txnType: row.txn_type ?? null,
     txnSubtype: row.txn_subtype,
     currency: row.iso_currency_code ?? null,
+    securityId: row.security_id ?? null,
     securityName: row.securities?.name ?? null,
     ticker: row.securities?.ticker ?? null,
   }));

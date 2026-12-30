@@ -295,6 +295,7 @@ export interface InvestmentTransactionRow {
   accountId?: string | null;
   txnType?: string | null;
   currency?: string | null; // null => the provider did not say
+  securityId?: string | null;
   securityName?: string | null;
   ticker?: string | null;
 }

@@ -138,7 +138,7 @@ All flags remain off; typed assets require `typedManualAssets`, `assetOwnership`
   and owner-scoped run/provenance journals. The compound rule migration keeps
   provider facts and user annotations separate from rule effects; all new
   entry points are default-off feature flags.
-- `insight-generators.ts` and `insight-generation.ts` — eight explained,
+- `insight-generators.ts` and `insight-generation.ts` — twelve explained,
   canonical USD-only insight signals with explicit per-type opt-in and an
   in-app notification journal. They do not widen push, email, or AI payloads.
 - `rule-ledger.ts` — bounded annotation reads that attach rule effects to the
@@ -276,7 +276,13 @@ All flags remain off; typed assets require `typedManualAssets`, `assetOwnership`
   manual entry (quantity/price/as-of all required — a manual value never
   claims market freshness it doesn't have). `externalFlowsFromTransactions`
   flips Plaid's debit-positive sign onto "money added is positive" for
-  `investment-performance.ts`.
+  `investment-performance.ts`. `portfolioExternalFlows` adds the accounts that
+  join or leave the history, so linking a brokerage is never a return.
+- `portfolio-targets.ts`, `investment-income.ts`, `retirement.ts` — pure
+  calculators for rebalancing (whole cents), trailing income (USD only), and
+  the retirement projection (today's money, after-inflation returns).
+- `paged-query.ts` — `fetchAllRows`, for any read that can pass PostgREST's
+  1,000-row response cap. A larger `.limit()` does not raise that cap.
 - `investment-sync.ts` — item-scoped Plaid holdings and investment-transaction
   sync. Mark-and-sweep (deactivating a holding absent from a response) runs
   only after a full successful response, scoped to *that item's* own accounts

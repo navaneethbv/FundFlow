@@ -4,6 +4,13 @@ Source status checked October 16, 2026.
 Dated deployment, migration, and verification entries below describe their recorded checkpoints; they do not verify the current production environment.
 Remaining live acceptance and feature-flag decisions stay separate from a merged implementation.
 
+## 2026-12-30 — Correctness and Sure comparison
+
+See [the review](reviews/2026-12-30-correctness-and-sure-features.md) for fixes, additions, and features left out.
+
+- Apply `20261230100000_money_health_insight_preferences.sql` before deploying with `insightGenerators` on. Without it, saving insight preferences fails. It has not been applied to any hosted project.
+- Check the net worth chart, investment history, and dividends against real accounts after deploying.
+
 ## 2026-12-29 — Workflow comparison
 
 Verify small-screen and keyboard behavior with populated data, including notification errors, mixed currency history, and recurring filters. Provider holdings, market comparison and credit data still need independent verification.

@@ -1,3 +1,10 @@
+## 2026-12-30 — Correctness and Sure comparison
+
+[The review](reviews/2026-12-30-correctness-and-sure-features.md) lists the defects and additions.
+Any read that can pass 1,000 rows must use `fetchAllRows` from `lib/paged-query.ts`, ordered by something unique.
+Investment history carries each account's last value forward; use `portfolioExternalFlows` with it, not the raw flows.
+Allocation targets are stored in `profiles.dashboard_prefs.allocationTargets` and need no migration. The four new insights do.
+
 ## 2026-12-29 — Workflow comparison
 
 The Accounts chart aligns currency snapshots by calendar date. Range selection is relative to the newest snapshot. The notification preview reads up to 20 items per tab on demand, leaving read state and settings to the full page. Recurring filters affect occurrences only.

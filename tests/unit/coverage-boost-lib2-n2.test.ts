@@ -76,6 +76,7 @@ describe("investments-data", () => {
       txnType: null,
       txnSubtype: "buy",
       currency: null,
+      securityId: null,
       securityName: null,
       ticker: null,
     });

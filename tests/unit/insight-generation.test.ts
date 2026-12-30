@@ -234,3 +234,34 @@ it("refuses missing or truncated raw activity rather than suggesting idle cash",
     await expect(loadGeneratedInsights(client(clientStub({ transactions: result })), "o", "2026-10-10")).rejects.toThrow();
   }
 });
+
+it("checks fresh cash accounts against their own bills, into next month", async () => {
+  const account = { type: "depository", current_balance: 100, iso_currency_code: "USD", created_at: "2026-10-01" };
+  const db = clientStub({
+    accounts: {
+      data: [
+        { ...account, id: "fresh", name: "Checking", updated_at: "2026-10-24T00:00:00Z" },
+        { ...account, id: "stale", name: "Old", updated_at: "2026-10-01T00:00:00Z" },
+      ],
+    },
+    net_worth_snapshots: {
+      data: [
+        { snapshot_month: "2026-09-01", assets: 9000, liabilities: 0 },
+        { snapshot_month: "2026-10-01", assets: "12000.00", liabilities: 1000 },
+      ],
+    },
+  });
+  const bill = (sourceId: string, dueDate: string) => ({
+    sourceId, merchant: sourceId, amount: 900, dueDate, status: "upcoming", isIncome: false,
+  });
+  const allStreams = [{ id: "rent", accountId: "fresh" }, { id: "loan", accountId: "stale" }];
+  state.recurring
+    .mockResolvedValueOnce({ allStreams, view: { occurrences: [bill("loan", "2026-10-28")] } })
+    .mockResolvedValueOnce({ allStreams, view: { occurrences: [bill("rent", "2026-11-01"), bill("rent", "2026-11-20")] } });
+  const signals = await loadGeneratedInsights(client(db), "owner", "2026-10-25");
+  expect(signals.map((signal) => signal.subjectKey)).toEqual([
+    "bill_not_covered:fresh:2026-11-01",
+    "net_worth_milestone:10000",
+  ]);
+  expect(db.scopedToUser("net_worth_snapshots", "owner")).toBe(true);
+});

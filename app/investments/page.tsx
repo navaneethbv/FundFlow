@@ -8,6 +8,8 @@ import ConnectedAccounts from "@/components/investments/ConnectedAccounts";
 import HoldingsTable from "@/components/investments/HoldingsTable";
 import PerformanceChart from "@/components/investments/PerformanceChart";
 import { BasisAnalysis, TaxAnalysis, RecordedPerformance } from "@/components/investments/InvestmentAnalysis";
+import InvestmentIncomePanel from "@/components/investments/InvestmentIncomePanel";
+import RebalancePlanner from "@/components/investments/RebalancePlanner";
 import TopMovers from "@/components/investments/TopMovers";
 import PortfolioLookthrough from "@/components/investments/PortfolioLookthrough";
 import EmptyState from "@/components/ui/EmptyState";
@@ -32,6 +34,9 @@ import {
   loadInvestmentSyncStatus,
   loadInvestmentTransactions,
 } from "@/lib/investments-data";
+import { buildInvestmentIncome } from "@/lib/investment-income";
+import { readAllocationTargets } from "@/lib/portfolio-targets";
+import { resolveViewerToday } from "@/lib/report-period";
 import { loadHoldingLookthrough } from "@/lib/portfolio-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -58,6 +63,8 @@ export default async function InvestmentsPage() {
     investmentAccounts,
     itemStatus,
     lookthroughRecords,
+    profileResult,
+    today,
   ] = await Promise.all([
     loadHoldings(supabase),
     loadHoldingSnapshots(supabase),
@@ -66,7 +73,11 @@ export default async function InvestmentsPage() {
     loadInvestmentAccounts(supabase, user.id),
     loadInvestmentSyncStatus(supabase, user.id),
     isFeatureEnabled("portfolioLookthrough") ? loadHoldingLookthrough(supabase, user.id) : Promise.resolve([]),
+    supabase.from("profiles").select("dashboard_prefs").eq("id", user.id).maybeSingle(),
+    resolveViewerToday(supabase, user.id),
   ]);
+
+  if (profileResult.error) throw profileResult.error;
 
   const coverage = buildInvestmentAccountCoverage(investmentAccounts, holdings);
   const page = buildInvestmentsPage(holdings, snapshots);
@@ -160,6 +171,12 @@ export default async function InvestmentsPage() {
             </Panel>
           </div>
         </div>
+        <RebalancePlanner
+          initial={readAllocationTargets(profileResult.data?.dashboard_prefs)}
+          subtotals={page.byClass.map(({ label, subtotal }) => ({ label, subtotal }))}
+          currency={currency}
+        />
+        <InvestmentIncomePanel income={buildInvestmentIncome(investmentTransactions, today)} />
       </div>
     );
   }

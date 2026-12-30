@@ -18,8 +18,6 @@ const LOOKBACK_DAYS = 60;
 const MAX_BULK_TRANSFERS = 100;
 const BULK_CONCURRENCY = 8;
 
-type PagedQueryResult = { data?: unknown; error?: unknown };
-
 type TransferLedgerRow = {
   id: string;
   date: string;
