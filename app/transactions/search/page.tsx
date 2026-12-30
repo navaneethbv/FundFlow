@@ -13,6 +13,7 @@ import {
   BILL_SEARCH_LIMIT,
   formatBillDate,
   formatBillTime,
+  parseBillPage,
   parseBillQuery,
   searchBills,
   type BillMatch,
@@ -30,7 +31,7 @@ export const metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }
 
 function describeQuery(query: BillQuery): string {
@@ -39,14 +40,11 @@ function describeQuery(query: BillQuery): string {
   return "";
 }
 
-function resultSummary(query: BillQuery, count: number, truncated: boolean): string {
+function resultSummary(query: BillQuery, count: number, page: number): string {
   const target = describeQuery(query);
-  if (count === 0) return `No transactions match ${target}.`;
-  if (truncated) {
-    return `More than ${BILL_SEARCH_LIMIT} transactions match ${target}. Showing the latest ${BILL_SEARCH_LIMIT}; narrow the search to see older ones.`;
-  }
-  const noun = count === 1 ? "transaction matches" : "transactions match";
-  return `${count} ${noun} ${target}, newest first.`;
+  if (count === 0) return page === 1 ? `No transactions match ${target}.` : `No more matches for ${target}.`;
+  const offset = (page - 1) * BILL_SEARCH_LIMIT;
+  return `Showing matches ${offset + 1}–${offset + count} for ${target}, newest first by posting date.`;
 }
 
 function BillDetail({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
@@ -98,12 +96,39 @@ function BillCard({ bill, timeZone, timesEnabled }: Readonly<{ bill: BillMatch; 
   );
 }
 
+function BillPagination({ raw, page, hasMatches, truncated }: Readonly<{
+  raw: string;
+  page: number;
+  hasMatches: boolean;
+  truncated: boolean;
+}>) {
+  const pageLink = (number: number) => ({
+    pathname: "/transactions/search",
+    query: { q: raw, page: number },
+  });
+  return (
+    <nav aria-label="Bill search pages" className="flex flex-wrap items-center justify-center gap-3">
+      {page > 1 && (
+        <ButtonLink prefetch={false} href={pageLink(hasMatches ? page - 1 : 1)}>
+          {hasMatches ? "Newer matches" : "First page"}
+        </ButtonLink>
+      )}
+      <span className="text-sm text-muted">Page {page}</span>
+      {truncated && (
+        <ButtonLink prefetch={false} href={pageLink(page + 1)}>Older matches</ButtonLink>
+      )}
+    </nav>
+  );
+}
+
 export default async function BillSearchPage({ searchParams }: Readonly<PageProps>) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) notFound();
 
-  const raw = firstSearchParamOrEmpty((await searchParams).q);
+  const params = await searchParams;
+  const raw = firstSearchParamOrEmpty(params.q);
+  const page = parseBillPage(firstSearchParamOrEmpty(params.page));
   const query = parseBillQuery(raw);
   const timesEnabled = isFeatureEnabled("transactionTimes");
 
@@ -115,6 +140,7 @@ export default async function BillSearchPage({ searchParams }: Readonly<PageProp
     try {
       const [result, profile] = await Promise.all([
         searchBills(supabase, user.id, query, {
+          page,
           includeTime: timesEnabled,
           includeManualAccounts: isFeatureEnabled("transactionsParity"),
         }),
@@ -166,7 +192,7 @@ export default async function BillSearchPage({ searchParams }: Readonly<PageProp
 
         {!searchError && query.kind !== "empty" && (
           <p className="text-xs text-muted" aria-live="polite" data-money>
-            {resultSummary(query, matches.length, truncated)}
+            {resultSummary(query, matches.length, page)}
           </p>
         )}
 
@@ -187,6 +213,9 @@ export default async function BillSearchPage({ searchParams }: Readonly<PageProp
               <BillCard key={bill.id} bill={bill} timeZone={timeZone} timesEnabled={timesEnabled} />
             ))}
           </ul>
+        )}
+        {!searchError && query.kind !== "empty" && (page > 1 || truncated) && (
+          <BillPagination raw={raw} page={page} hasMatches={matches.length > 0} truncated={truncated} />
         )}
       </div>
     </AppShell>

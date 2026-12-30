@@ -3,6 +3,7 @@ import {
   BILL_SEARCH_LIMIT,
   formatBillDate,
   formatBillTime,
+  parseBillPage,
   parseBillQuery,
   searchBills,
   toBillMatch,
@@ -15,7 +16,7 @@ function fakeSupabase(results: Record<string, { data: unknown; error: unknown }>
   const calls: Call[] = [];
   const from = vi.fn((table: string) => {
     const builder: Record<string, unknown> = {};
-    for (const method of ["select", "eq", "or", "in", "order", "limit"]) {
+    for (const method of ["select", "eq", "or", "in", "order", "range"]) {
       builder[method] = (...args: unknown[]) => {
         calls.push({ table, method, args });
         return builder;
@@ -64,6 +65,10 @@ describe("parseBillQuery", () => {
 
   it("does not read malformed money as an amount", () => {
     expect(parseBillQuery("12.345")).toEqual({ kind: "text", term: "12 345" });
+  });
+
+  it.each(["12,34", "1,,000", "42,", "1.2,3"])("does not silently change %s into a different amount", (raw) => {
+    expect(parseBillQuery(raw).kind).not.toBe("amount");
   });
 
   it("caps the query length", () => {
@@ -177,6 +182,20 @@ describe("searchBills", () => {
     const select = calls.find((call) => call.table === "transactions" && call.method === "select");
     expect(select?.args[0]).toContain("datetime,authorized_datetime");
     expect(select?.args[0]).toContain("manual_account_id");
+  });
+
+  it("uses a stable second page with one inclusive lookahead row", async () => {
+    const { client, calls } = fakeSupabase({ transactions: { data: Array(BILL_SEARCH_LIMIT).fill(baseRow), error: null } });
+    const result = await searchBills(client, "u1", parseBillQuery("42"), { ...options, page: parseBillPage("2") });
+    expect(result.truncated).toBe(false);
+    expect(calls.filter(c => c.method === "order").map(c => c.args)).toEqual([
+      ["date", { ascending: false }], ["id", { ascending: true }],
+    ]);
+    expect(calls).toContainEqual({ table: "transactions", method: "range", args: [50, 100] });
+  });
+
+  it.each(["", "-1", "0", "1.5", "1e4", "12345678901234567890"])("falls back to page one for %s", value => {
+    expect(parseBillPage(value)).toBe(1);
   });
 
   it("surfaces query errors", async () => {
