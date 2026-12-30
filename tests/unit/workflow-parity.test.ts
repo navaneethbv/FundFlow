@@ -24,6 +24,22 @@ describe("workflow parity boundaries", () => {
     expect(html).not.toContain("$10");
     expect(html).not.toContain("Total spending");
   });
+  it("summarizes absolute transaction sizes separately by currency", () => {
+    const rows = [1, -3, 11, -25].map(amount => ({ date: "2026-10-01", amount, iso_currency_code: "USD" }));
+    const html = renderToStaticMarkup(createElement(LedgerSummary, {
+      rows: [...rows, { ...rows[0], amount: 99, iso_currency_code: "EUR" },
+        { ...rows[0], amount: 888, iso_currency_code: null }] as LedgerProjectedRow[],
+      total: 500, page: 1,
+    }));
+    expect(html).toContain("USD · 4 entries");
+    expect(html).toContain("$25.00");
+    expect(html).toContain("$10.00");
+    expect(html).toContain("$7.00");
+    expect(html).toContain("€99.00");
+    expect(html).not.toContain("888");
+    expect(html).toContain('class="money"');
+  });
+
   it("renders empty summary dates without inventing financial values", () => {
     const html = renderToStaticMarkup(createElement(LedgerSummary, { rows: [], total: 0, page: 1 }));
     expect(html).toContain("—");

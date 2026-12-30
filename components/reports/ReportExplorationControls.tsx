@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { reportFiltersToSearchParams, type ReportFilters } from "@/lib/reports";
-import { getAdjacentReportRange, getReportPresetRange, reportHref, type ReportFacet, type ReportFacets, type ReportPreset } from "@/lib/report-explorer";
+import { getAdjacentReportRange, dateShortcuts, reportHref, type ReportFacet, type ReportFacets } from "@/lib/report-explorer";
 
 const FIELD_CLASS = "min-h-11 w-full min-w-0 rounded-field border border-panel-border bg-background px-3 py-2 text-sm focus-visible:outline-2";
 const BUTTON_CLASS = "min-h-11 self-end rounded-field bg-accent px-4 py-2 text-sm font-bold text-accent-foreground focus-visible:outline-2";
-const LINK_CLASS = "inline-flex min-h-11 items-center rounded-field border border-panel-border px-3 py-2 text-sm font-semibold hover:bg-panel-hover focus-visible:outline-2";
+const LINK_CLASS = "inline-flex min-h-11 items-center rounded-field border border-panel-border px-3 py-2 text-sm font-semibold aria-current:bg-panel-2 aria-current:text-accent hover:bg-panel-hover focus-visible:outline-2";
 
 /** Serialize the canonical state once; GET forms omit only fields they edit. */
 export function ReportHiddenFields({ filters, omit }: Readonly<{ filters: ReportFilters; omit: readonly string[] }>) {
@@ -13,19 +13,13 @@ export function ReportHiddenFields({ filters, omit }: Readonly<{ filters: Report
   ));
 }
 
-const PRESETS: readonly [ReportPreset, string][] = [
-  ["this_month", "This month"], ["last_month", "Last month"],
-  ["last_30_days", "Last 30 days"], ["last_90_days", "Last 90 days"],
-  ["year_to_date", "Year to date"], ["prior_year", "Prior year"],
-];
-
 export function ReportDateShortcuts({ filters, today }: Readonly<{ filters: ReportFilters; today?: string }>) {
   return <div className="mt-4 space-y-3">
     {today && <nav aria-label="Report date presets" className="flex flex-wrap gap-2">
-      {PRESETS.map(([preset, label]) => {
-        const range = getReportPresetRange(preset, today);
-        return range && <Link key={preset} href={reportHref(filters, range)} className={LINK_CLASS} aria-current={range.start === filters.start && range.end === filters.end ? "true" : undefined}>{label}</Link>;
-      })}
+      {dateShortcuts(today).map(({ label, start, end }) => (
+        <Link key={label} prefetch={false} href={reportHref(filters, { start, end })} className={LINK_CLASS}
+          aria-current={start === filters.start && end === filters.end ? "true" : undefined}>{label}</Link>
+      ))}
     </nav>}
     <nav aria-label="Adjacent report periods" className="flex flex-wrap gap-2">
       {(["previous", "next"] as const).map((direction) => {

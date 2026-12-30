@@ -19,6 +19,7 @@ import {
   type LedgerQueryEntry,
   type LedgerQueryPatch,
 } from "@/lib/ledger-query";
+import type { DateShortcut } from "@/lib/report-explorer";
 import type { LedgerFilterOptions } from "@/lib/ledger-projection";
 
 type OpenPanel = "date" | "filters" | null;
@@ -151,12 +152,31 @@ function ReviewViews({ current, count, pending, navigate }: Readonly<{
   );
 }
 
-function dateFilterLabel(filters: LedgerFilters): string {
+function dateFilterLabel(filters: LedgerFilters, shortcuts: DateShortcut[]): string {
+  const active = shortcuts.find(range => range.start === filters.start && range.end === filters.end);
+  if (active) return `Date: ${active.label}`;
   if (filters.start || filters.end) return "Date: Custom range";
   return filters.month ? `Date: ${formatMonth(filters.month)}` : "Date";
 }
 
+function QuickDates({ shortcuts, apply }: Readonly<{
+  shortcuts: DateShortcut[];
+  apply: (shortcut: DateShortcut) => void;
+}>) {
+  return (
+    <div role="group" aria-label="Quick dates" className="grid grid-cols-2 gap-1">
+      {shortcuts.map(shortcut => (
+        <Button key={shortcut.label} type="button" size="sm" variant="secondary"
+          onClick={() => { apply(shortcut); }}>
+          {shortcut.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export default function TransactionQueryControls({
+  shortcuts = [],
   committed,
   entries,
   options,
@@ -165,6 +185,7 @@ export default function TransactionQueryControls({
   detailsEnabled = false,
   needsReviewGlobalCount,
 }: Readonly<{
+  shortcuts?: DateShortcut[];
   committed: LedgerFilters;
   entries: LedgerQueryEntry[];
   options: LedgerFilterOptions;
@@ -191,7 +212,7 @@ export default function TransactionQueryControls({
   useEffect(() => {
     if (!open) return;
     const panel = open === "date" ? datePanelRef.current : filtersPanelRef.current;
-    const firstControl = panel?.querySelector<HTMLInputElement | HTMLSelectElement>("input, select");
+    const firstControl = panel?.querySelector<HTMLElement>('input, select, [aria-label="Quick dates"] button');
     firstControl?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
@@ -317,11 +338,16 @@ export default function TransactionQueryControls({
             className={triggerClasses}
           >
             <Calendar aria-hidden className="h-4 w-4" />
-            {dateFilterLabel(committed)}
+            {dateFilterLabel(committed, shortcuts)}
             <ChevronDown aria-hidden className="h-4 w-4" />
           </button>
           {open === "date" && (
-            <dialog open ref={datePanelRef} aria-label="Date filter" className="fixed inset-x-4 top-[15vh] z-40 m-0 max-h-[70vh] overflow-y-auto w-auto space-y-4 rounded-card border border-panel-border bg-panel p-4 text-foreground shadow-float sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-72">
+            <dialog open ref={datePanelRef} aria-label="Date filter" className="fixed inset-x-4 top-[10vh] z-40 mx-auto my-0 max-h-[80dvh] w-auto max-w-sm space-y-4 overflow-y-auto rounded-card border border-panel-border bg-panel p-4 text-foreground shadow-float">
+              <QuickDates shortcuts={shortcuts} apply={({ start, end }) => {
+                // Multi-month shortcuts must not be clipped to a calendar grid.
+                navigate({ start, end, day: null, month: null, year: null, view: null }, "date");
+                close("date");
+              }} />
               <label className="block text-xs font-medium text-muted">
                 Month
                 <Input aria-label="Month" type="month" value={monthDraft} onChange={(event) => { setMonthDraft(event.target.value); setRangeDraft({ start: "", end: "" }); }} className="mt-1" />

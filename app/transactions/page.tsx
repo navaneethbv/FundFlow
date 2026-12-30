@@ -1,3 +1,4 @@
+import { dateShortcuts } from "@/lib/report-explorer";
 import Disclosure from "@/components/ui/Disclosure";
 import LedgerSummary from "@/components/transactions/LedgerSummary";
 import {
@@ -487,6 +488,7 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
 
         <Panel>
           <TransactionQueryControls
+            shortcuts={dateShortcuts(viewerToday)}
             key={JSON.stringify(queryEntries)}
             committed={state}
             entries={queryEntries}

@@ -7,6 +7,10 @@ describe("viewer-relative report ranges", () => {
   it.each([
     ["this_month", "2028-02-01", "2028-02-29"],
     ["last_month", "2028-01-01", "2028-01-31"],
+    ["last_7_days", "2028-02-23", "2028-02-29"],
+    ["last_14_days", "2028-02-16", "2028-02-29"],
+    ["quarter_to_date", "2028-01-01", "2028-02-29"],
+    ["prior_quarter", "2027-10-01", "2027-12-31"],
     ["last_30_days", "2028-01-31", "2028-02-29"],
     ["last_90_days", "2027-12-02", "2028-02-29"],
     ["year_to_date", "2028-01-01", "2028-02-29"],
@@ -16,6 +20,8 @@ describe("viewer-relative report ranges", () => {
   });
 
   it("rolls January's prior month into the previous year", () => {
+    expect(getReportPresetRange("prior_quarter", "2026-07-01")).toEqual({ start: "2026-04-01", end: "2026-06-30" });
+    expect(getReportPresetRange("last_7_days", "2026-01-01")).toEqual({ start: "2025-12-26", end: "2026-01-01" });
     expect(getReportPresetRange("last_month", "2026-01-01")).toEqual({ start: "2025-12-01", end: "2025-12-31" });
     expect(getReportPresetRange("this_month", "2026-02-01")).toEqual({ start: "2026-02-01", end: "2026-02-28" });
   });

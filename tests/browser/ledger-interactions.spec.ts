@@ -40,7 +40,7 @@ test.beforeAll(async () => {
             const search = useSyncExternalStore(callback => { window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, () => location.search);
             const state = parseLedgerQuery(Object.fromEntries(new URLSearchParams(search)));
             return h("main", { style: { padding: 16 } }, h("h1", {}, "Transaction filters"),
-              h(TransactionQueryControls, { key: search, committed: state, entries: ledgerQueryEntries(state), parityEnabled: true, detailsEnabled: true, options: { accounts: [], categories: [], subcategoriesByCategory: {}, merchants: [] } }),
+              h(TransactionQueryControls, { shortcuts: [{ label: "Last 7 days", start: "2026-12-26", end: "2027-01-01" }], key: search, committed: state, entries: ledgerQueryEntries(state), parityEnabled: true, detailsEnabled: true, options: { accounts: [], categories: [], subcategoriesByCategory: {}, merchants: [] } }),
               h(TableToolbar, { bulkTagBar: null, sortMenu: h(TransactionSortMenu, { field: state.sort, direction: state.direction, entries: ledgerQueryEntries(state) }) })
             );
           }
@@ -194,6 +194,14 @@ for (const width of [375, 640, 768, 1440]) {
     await page.getByLabel("Month", { exact: true }).fill("2026-10");
     await page.getByRole("button", { name: "Apply", exact: true }).click();
     await expect(page.getByRole("button", { name: "Remove day filter 2026-09-01" })).toHaveCount(0);
+    await page.getByRole("button", { name: /^Date:/ }).click();
+    await page.getByRole("button", { name: "Last 7 days" }).click();
+    await expect(page).toHaveURL(/start=2026-12-26/);
+    const quick = new URL(page.url()).searchParams;
+    expect(quick.get("end")).toBe("2027-01-01");
+    expect(quick.has("month")).toBe(false);
+    expect(quick.get("status")).toBe("pending");
+    await expect(page.getByRole("button", { name: "Date: Last 7 days" })).toBeVisible();
     expect(new URL(page.url()).searchParams.has("year")).toBe(false);
     await page.getByRole("button", { name: "Clear filters", exact: true }).click();
     await expect(page).toHaveURL("http://fundflow.test/transactions");

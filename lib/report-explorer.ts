@@ -3,7 +3,28 @@ import { isIsoDate, reportFiltersToSearchParams, type ReportFilters } from "@/li
 import { titleCase } from "@/lib/format";
 
 export interface ReportDateRange { start: string; end: string }
-export type ReportPreset = "this_month" | "last_month" | "last_30_days" | "last_90_days" | "year_to_date" | "prior_year";
+const DATE_PRESETS = {
+  last_7_days: "Last 7 days",
+  last_14_days: "Last 14 days",
+  last_30_days: "Last 30 days",
+  last_90_days: "Last 90 days",
+  this_month: "This month",
+  last_month: "Last month",
+  quarter_to_date: "Quarter to date",
+  prior_quarter: "Last quarter",
+  year_to_date: "Year to date",
+  prior_year: "Prior year",
+} as const;
+export type ReportPreset = keyof typeof DATE_PRESETS;
+export type DateShortcut = ReportDateRange & { label: string };
+
+export function dateShortcuts(today: string): DateShortcut[] {
+  return (Object.keys(DATE_PRESETS) as ReportPreset[]).flatMap(preset => {
+    const range = getReportPresetRange(preset, today);
+    return range ? [{ label: DATE_PRESETS[preset], ...range }] : [];
+  });
+}
+
 export interface ReportFacet { value: string; label: string }
 export interface ReportFacets { accounts: ReportFacet[]; categories: ReportFacet[]; merchants: ReportFacet[] }
 
@@ -38,7 +59,12 @@ export function getReportPresetRange(preset: ReportPreset, today: string): Repor
   if (!isIsoDate(today)) return null;
   const anchor = utcDate(today);
   const monthStart = utcDate(`${today.slice(0, 7)}-01`);
+  const quarterStart = addMonths(monthStart, -(monthStart.getUTCMonth() % 3));
   switch (preset) {
+    case "last_7_days": return rangeFromDates(addDays(anchor, -6), anchor);
+    case "last_14_days": return rangeFromDates(addDays(anchor, -13), anchor);
+    case "quarter_to_date": return rangeFromDates(quarterStart, anchor);
+    case "prior_quarter": return rangeFromDates(addMonths(quarterStart, -3), addDays(quarterStart, -1));
     case "this_month": return rangeFromDates(monthStart, addDays(addMonths(monthStart, 1), -1));
     case "last_month": return rangeFromDates(addMonths(monthStart, -1), addDays(monthStart, -1));
     case "last_30_days": return rangeFromDates(addDays(anchor, -29), anchor);
