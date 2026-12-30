@@ -42,7 +42,7 @@ export default function SpendingCompareWidget({
   error?: string | null;
 }>) {
   const [selected, setSelected] = useState(defaultCurrency);
-  const series = byCurrency.find(item => item.currency === selected) ?? byCurrency[0];
+  const series = byCurrency.find(item => item.currency === selected) ?? byCurrency.at(0);
   const currency = series?.currency ?? defaultCurrency;
   const days = series?.days ?? fallbackDays;
   const hasSpend = days.some(

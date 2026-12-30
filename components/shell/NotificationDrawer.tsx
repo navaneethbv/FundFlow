@@ -15,19 +15,16 @@ function RecentAlerts({ ownerId, filter }: Readonly<{ ownerId: string; filter: F
   const [rows, setRows] = useState<Preview[] | "error" | null>(null);
   useEffect(() => {
     let active = true;
-    async function load() {
-      try {
-        const query = createClient().from("notifications")
-          .select("id,title,body,created_at").eq("user_id", ownerId);
-        const filtered = filter === "Unread" ? query.is("read_at", null) : query.not("read_at", "is", null);
-        const { data, error } = await filtered.order("created_at", { ascending: false })
-          .order("id", { ascending: false }).limit(20);
-        if (active) setRows(error ? "error" : data);
-      } catch {
-        if (active) setRows("error");
-      }
-    }
-    void load();
+    const query = createClient().from("notifications")
+      .select("id,title,body,created_at").eq("user_id", ownerId);
+    const filtered = filter === "Unread" ? query.is("read_at", null) : query.not("read_at", "is", null);
+    const request = filtered.order("created_at", { ascending: false })
+      .order("id", { ascending: false }).limit(20);
+    void Promise.resolve(request).then(({ data, error }) => {
+      if (active) setRows(error ? "error" : data);
+    }).catch(() => {
+      if (active) setRows("error");
+    });
     return () => { active = false; };
   }, [ownerId, filter]);
 
