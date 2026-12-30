@@ -50,6 +50,71 @@ function cashOutlook(accounts: AccountRow[], months: RecurringPageData[], today:
   });
 }
 
+/** US-dollar cash accounts with the date each one last moved. */
+function cashAccounts(
+  accounts: (AccountRow & { created_at: string })[],
+  activity: { account_id: string | null; date: string }[],
+) {
+  const lastActivity = new Map<string, string>();
+  // Even excluded, pending and transfer rows establish account activity.
+  for (const row of activity) {
+    if (row.account_id && row.date > (lastActivity.get(row.account_id) ?? ""))
+      lastActivity.set(row.account_id, row.date);
+  }
+  return accounts
+    .filter(
+      (account) =>
+        account.type === "depository" && account.iso_currency_code === "USD",
+    )
+    .map((account) => ({
+      id: account.id,
+      name: account.name ?? "Account",
+      balance:
+        account.current_balance == null
+          ? null
+          : Number(account.current_balance),
+      opened: account.created_at.slice(0, 10),
+      lastActivity: lastActivity.get(account.id) ?? null,
+    }));
+}
+
+/** Signals that add amounts together, so only valid when every account is in USD. */
+function usdOnlyInputs(
+  recurring: RecurringPageData,
+  nextRecurring: RecurringPageData | null,
+  goals: Awaited<ReturnType<typeof loadGoalsPageData>>["goals"],
+  accounts: AccountRow[],
+  netWorthRows: { snapshot_month: unknown; assets: unknown; liabilities: unknown }[],
+  today: string,
+) {
+  const expenses = recurring.view.totals?.expenses;
+  return {
+    bills: recurring.view.occurrences
+      .filter((bill) => !bill.isIncome)
+      .map((bill) => ({
+        id: bill.sourceId,
+        name: bill.merchant,
+        amount: bill.amount,
+        dueDate: bill.dueDate,
+        overdue: bill.status === "overdue",
+      })),
+    reserves: goals
+      .filter((goal) => goal.goal_type === "save_up" && goal.spending_reduces)
+      .map((goal) => ({
+        id: goal.id,
+        name: goal.name,
+        target: goal.target_amount,
+        funded: goal.funded_amount,
+      })),
+    cashOutlook: cashOutlook(accounts, nextRecurring ? [recurring, nextRecurring] : [recurring], today),
+    monthlyCommitments: expenses ? expenses.paid + expenses.remaining : null,
+    netWorthHistory: netWorthRows.map((row) => ({
+      month: String(row.snapshot_month).slice(0, 7),
+      value: Number(row.assets) - Number(row.liabilities),
+    })),
+  };
+}
+
 /** Caller supplies the cookie client for reads, or the cron's scoped service client. */
 export async function loadGeneratedInsights(
   supabase: SupabaseClient,
@@ -107,68 +172,16 @@ export async function loadGeneratedInsights(
         row.accountId ?? row.manualAccountId ?? "",
       ) === "USD",
   );
-  const lastActivity = new Map<string, string>();
-  // Even excluded, pending and transfer rows establish account activity.
-  for (const row of activity) {
-    if (row.account_id && row.date > (lastActivity.get(row.account_id) ?? ""))
-      lastActivity.set(row.account_id, row.date);
-  }
   return generateInsights({
     today,
     historyStart: window.start,
     transactions,
     // The recurring loader combines currencies; refuse monetary signals for mixed account sets.
-    bills: allUsd
-      ? recurring.view.occurrences
-          .filter((bill) => !bill.isIncome)
-          .map((bill) => ({
-            id: bill.sourceId,
-            name: bill.merchant,
-            amount: bill.amount,
-            dueDate: bill.dueDate,
-            overdue: bill.status === "overdue",
-          }))
-      : [],
-    accounts: accounts
-      .filter(
-        (account) =>
-          account.type === "depository" && account.iso_currency_code === "USD",
-      )
-      .map((account) => ({
-        id: account.id,
-        name: account.name ?? "Account",
-        balance:
-          account.current_balance == null
-            ? null
-            : Number(account.current_balance),
-        opened: account.created_at.slice(0, 10),
-        lastActivity: lastActivity.get(account.id) ?? null,
-      })),
-    reserves: allUsd
-      ? goals.goals
-          .filter(
-            (goal) => goal.goal_type === "save_up" && goal.spending_reduces,
-          )
-          .map((goal) => ({
-            id: goal.id,
-            name: goal.name,
-            target: goal.target_amount,
-            funded: goal.funded_amount,
-          }))
-      : [],
+    ...(allUsd
+      ? usdOnlyInputs(recurring, nextRecurring, goals.goals, accounts, netWorthResult.data ?? [], today)
+      : { bills: [], reserves: [] }),
+    accounts: cashAccounts(accounts, activity),
     accountNames: new Map(accounts.map((account) => [account.id as string, account.name ?? "Account"])),
-    cashOutlook: allUsd
-      ? cashOutlook(accounts, nextRecurring ? [recurring, nextRecurring] : [recurring], today)
-      : [],
-    monthlyCommitments: allUsd && recurring.view.totals
-      ? recurring.view.totals.expenses.paid + recurring.view.totals.expenses.remaining
-      : null,
-    netWorthHistory: allUsd
-      ? (netWorthResult.data ?? []).map((row) => ({
-          month: String(row.snapshot_month).slice(0, 7),
-          value: Number(row.assets) - Number(row.liabilities),
-        }))
-      : [],
   });
 }
 

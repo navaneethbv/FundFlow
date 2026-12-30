@@ -46,6 +46,24 @@ export const metadata = {
   title: "Investments",
 };
 
+/**
+ * The change is between the two newest valuations, which are not always today
+ * and yesterday, so it says which date it is measured from.
+ */
+function LatestChange({ page, currency }: Readonly<{
+  page: ReturnType<typeof buildInvestmentsPage>;
+  currency: string;
+}>) {
+  const since = page.balanceHistory.at(-2)?.date;
+  if (!page.dayChange || !since) return null;
+  return (
+    <span data-money className="ml-2" style={{ color: gainLossColor(page.dayChange.amount) }}>
+      {inflowMarker(page.dayChange.amount)}
+      {formatCurrency(page.dayChange.amount, currency)} ({page.dayChange.pct.toFixed(1)}%) since {formatDate(since)}
+    </span>
+  );
+}
+
 export default async function InvestmentsPage() {
   if (!isFeatureEnabled("investmentsPage")) notFound();
 
@@ -111,9 +129,6 @@ export default async function InvestmentsPage() {
       </p>
     </Panel>
   ) : null;
-  // The change is between the two newest valuations, which are not always today
-  // and yesterday: say which date it is measured from.
-  const previousValuation = page.balanceHistory.at(-2)?.date;
   const currency = "USD"; // Households and Plaid both settle on USD today; see lib/format's UNKNOWN_CURRENCY fallback elsewhere.
   const externalFlows = portfolioExternalFlows(holdings, snapshots, investmentTransactions);
   const returns = hasSufficientPerformanceData(page.balanceHistory)
@@ -193,17 +208,7 @@ export default async function InvestmentsPage() {
                   {formatCurrency(totalDisplay, currency)}
                 </span>{" "}
                 total
-                {page.dayChange && (
-                  <span
-                    data-money
-                    className="ml-2"
-                    style={{ color: gainLossColor(page.dayChange.amount) }}
-                  >
-                    {inflowMarker(page.dayChange.amount)}
-                    {formatCurrency(page.dayChange.amount, currency)} (
-                    {page.dayChange.pct.toFixed(1)}%){previousValuation && ` since ${formatDate(previousValuation)}`}
-                  </span>
-                )}
+                <LatestChange page={page} currency={currency} />
               </span>
             </span>
           }
