@@ -7,9 +7,10 @@ import { readFileSync } from "node:fs";
  * there is no top bar left to mount them in).
  */
 describe("SidebarUtilityIcons", () => {
-  it("renders SearchButton, NotificationsBell, and a Settings link, hidden at narrower widths and while collapsed", () => {
+  it("renders NotificationsBell, and a Settings link, hidden at narrower widths and while collapsed", () => {
     const source = readFileSync("components/shell/SidebarUtilityIcons.tsx", "utf8");
-    expect(source).toContain("SearchButton");
+    expect(source).not.toContain("<SearchButton");
+    expect(readFileSync("components/shell/AppSidebar.tsx", "utf8")).toContain("<SearchButton />");
     expect(source).toContain("NotificationsBell");
     expect(source).toContain('href="/settings"');
     expect(source).toContain("lg:flex");

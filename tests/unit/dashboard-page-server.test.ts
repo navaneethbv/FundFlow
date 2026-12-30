@@ -230,8 +230,8 @@ describe("DashboardPage Server Component", () => {
     expect(html).toContain('data-active-view="overview"');
     expect(html).toContain('data-testid="overview-view"');
     expect(html).toContain('data-testid="scope-chips"');
-    expect(html).toContain("Good");
-    expect(html).toContain("Alex");
+    expect(html).toContain('data-testid="page-header">Dashboard');
+    expect(html).toContain("Filters, views and financial status");
   });
 
   it("feeds MonitorView the composed net-worth snapshot, not connected-accounts-only", async () => {

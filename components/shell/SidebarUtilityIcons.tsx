@@ -1,10 +1,9 @@
 import Link from "next/link";
-import SearchButton from "@/components/shell/SearchButton";
 import NotificationsBell from "@/components/shell/NotificationsBell";
 import { Bell, Settings } from "@/components/ui/icons";
 
 /**
- * The icon row Monarch keeps at the top of its sidebar (search, bell,
+ * The icon row Monarch keeps at the top of its sidebar (bell,
  * gear) — absorbed from the old top bar now that the shell has no separate
  * bar spanning the sidebar and content. Deliberately not the *only* way to
  * reach Notifications or Settings: both stay in the nav list below too
@@ -22,7 +21,6 @@ export default function SidebarUtilityIcons({
       aria-label="Shell utilities"
       className="hidden items-center lg:flex group-data-[collapsed=true]/sidebar:hidden"
     >
-      <SearchButton />
       {skeleton ? (
         <Link
           href="/notifications"

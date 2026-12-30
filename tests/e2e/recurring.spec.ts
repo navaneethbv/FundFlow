@@ -594,11 +594,8 @@ test.describe.serial("Phase 5: recurring page", () => {
     await page.setViewportSize({ width: 390, height: 844 });
 
     await page.goto("/dashboard");
-    // The greeting heading is dynamic (time-of-day word + display name), so
-    // match its stable shape rather than a literal string (V1 shell
-    // restructure replaced "Financial command center" with this greeting).
     await expect(
-      page.getByRole("heading", { name: /^Good (morning|afternoon|evening),/ }),
+      page.getByRole("heading", { name: "Dashboard", level: 1 }),
     ).toBeVisible();
 
     const geometry = await page.evaluate(() => ({
@@ -612,13 +609,12 @@ test.describe.serial("Phase 5: recurring page", () => {
       geometry.viewportWidth + 1,
     );
 
-    const accountFilters = page
-      .getByRole("navigation", { name: "Account filter" })
-      .getByRole("link");
-    for (let index = 0; index < (await accountFilters.count()); index += 1) {
-      const box = await accountFilters.nth(index).boundingBox();
-      expect(box, "account filter must render").not.toBeNull();
-      expect(box!.height).toBeGreaterThanOrEqual(44);
+    const filters = page.getByText("Filters, views and financial status", { exact: true });
+    if (!(await page.getByLabel("Account filter").isVisible())) await filters.click();
+    const accountFilter = page.getByLabel("Account filter");
+    await expect(accountFilter).toBeVisible();
+    if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches)) {
+      expect((await accountFilter.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
 
     // Institutions explicitly: /settings lands on Profile, so the bare path

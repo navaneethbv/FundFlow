@@ -539,7 +539,14 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
         )}
         {showLedgerRows && state.view !== "calendar" && (
 
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid min-w-0 items-start gap-4 xl:has-[>details[open]]:grid-cols-[minmax(0,1fr)_320px]">
+            <details open className="group/summary min-w-0 xl:sticky xl:top-20 xl:open:col-start-2 xl:open:row-start-1">
+              <summary className="cursor-pointer rounded-field bg-panel px-4 py-2 text-sm font-medium focus-visible:outline-2">
+                <span className="group-open/summary:hidden">Show summary</span>
+                <span className="hidden group-open/summary:inline">Hide summary</span>
+              </summary>
+              <LedgerSummary rows={rows} total={total} page={page} />
+            </details>
             <Panel padding="none" className="min-w-0">
               {transactionReviewEnabled && (
                 <TransactionReviewBulkStrip
@@ -635,7 +642,6 @@ export default async function TransactionsPage({ searchParams }: Readonly<PagePr
               </div>
               </LedgerKeyboardNavigation>
             </Panel>
-            <LedgerSummary rows={rows} total={total} page={page} />
             </div>
 
         )}

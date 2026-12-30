@@ -334,6 +334,20 @@ describe("DashboardWidgetGrid", () => {
     today: "2026-07-15",
   };
 
+  it("links the personal recap to the viewer year and honors hiding it", () => {
+    const render = (hidden: boolean) => renderToStaticMarkup(createElement(DashboardWidgetGrid, {
+      ...baseProps,
+      today: "2027-01-01",
+      prefs: { order: [...DEFAULT_WIDGET_ORDER], hidden: hidden ? ["yearInMoney"] : [] },
+    }));
+    expect(render(false)).toContain('href="/wrapped?year=2027"');
+    expect(render(true)).not.toContain("See your year");
+    const html = render(false);
+    for (const route of ["transactions", "cash-flow", "accounts", "goals", "budget", "investments", "recurring"]) {
+      expect(html).toContain(`href="/${route}"`);
+    }
+  });
+
   it("renders every widget in the saved order", () => {
     const html = renderToStaticMarkup(
       createElement(DashboardWidgetGrid, {

@@ -80,19 +80,6 @@ export default async function OverviewView({
 
   return (
     <>
-      {loaded.ledgerStrip.account && (
-        <Disclosure title="Account activity"><LedgerStrip
-          ticks={loaded.ledgerStrip.ticks}
-          accountName={loaded.ledgerStrip.account.name ?? "Account"}
-          accountMask={loaded.ledgerStrip.account.mask}
-          month={month}
-          monthLabel={monthLabel}
-          currency={loaded.ledgerStrip.currency}
-          accountId={loaded.ledgerStrip.account.id}
-          accounts={loaded.ledgerStrip.accounts}
-          buildAccountHref={buildLedgerAccountHref}
-        /></Disclosure>
-      )}
       <DashboardWidgetGrid
         prefs={prefs}
         advancedLayout={isFeatureEnabled("dashboardWidgetLayout")}
@@ -107,6 +94,19 @@ export default async function OverviewView({
         month={month}
         today={today}
       />
+      {loaded.ledgerStrip.account && (
+        <Disclosure title="Account activity" open={Boolean(selectedLedgerAccountId)}><LedgerStrip
+          ticks={loaded.ledgerStrip.ticks}
+          accountName={loaded.ledgerStrip.account.name ?? "Account"}
+          accountMask={loaded.ledgerStrip.account.mask}
+          month={month}
+          monthLabel={monthLabel}
+          currency={loaded.ledgerStrip.currency}
+          accountId={loaded.ledgerStrip.account.id}
+          accounts={loaded.ledgerStrip.accounts}
+          buildAccountHref={buildLedgerAccountHref}
+        /></Disclosure>
+      )}
     </>
   );
 }

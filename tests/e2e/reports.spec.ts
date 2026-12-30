@@ -260,52 +260,42 @@ test.describe.serial("Phase 6: reports and Sankey", () => {
   }) => {
     await page.goto("/reports?tab=spending&mode=trends");
 
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByLabel("Save these filters as").fill("E2E spending trend");
-    await page.getByRole("button", { name: "Save report" }).click();
-
-    const saved = page.getByRole("link", { name: "E2E spending trend" });
-    await expect(saved).toBeVisible({ timeout: 15_000 });
-
-    // Loading it restores the exact tab and view it was saved with.
-    await saved.click();
+    await page.getByRole("button", { name: "Save report", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Saved reports" });
+    const library = page.getByRole("button", { name: /^Saved reports/ });
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await library.click();
+    await dialog.getByRole("link", { name: "E2E spending trend" }).click();
     await expect(page).toHaveURL(/tab=spending/);
     await expect(page).toHaveURL(/mode=trends/);
-
-    await page.getByRole("button", { name: "Rename" }).first().click();
-    await page
-      .getByLabel("New name for E2E spending trend")
-      .fill("E2E renamed");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(
-      page.getByRole("link", { name: "E2E renamed" }),
-    ).toBeVisible({ timeout: 15_000 });
-
-    await page.getByRole("button", { name: "Delete" }).first().click();
-    await expect(page.getByRole("link", { name: "E2E renamed" })).toHaveCount(
-      0,
-      { timeout: 15_000 },
-    );
+    await library.click();
+    await dialog.getByRole("button", { name: "Rename E2E spending trend" }).click();
+    await dialog.getByLabel("New name for E2E spending trend").fill("E2E renamed");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    const renamed = dialog.getByRole("link", { name: "E2E renamed" });
+    await expect(renamed).toBeVisible({ timeout: 15_000 });
+    await dialog.getByRole("button", { name: "Delete E2E renamed" }).click();
+    await dialog.getByRole("button", { name: "Confirm delete E2E renamed" }).click();
+    await expect(renamed).toHaveCount(0, { timeout: 15_000 });
   });
 
-  test("saving the same name twice reports the conflict instead of failing silently", async ({
-    page,
-  }) => {
+  test("saving the same name twice reports the conflict instead of failing silently", async ({ page }) => {
     await page.goto("/reports");
-    await page.getByLabel("Save these filters as").fill("E2E duplicate");
-    await page.getByRole("button", { name: "Save report" }).click();
-    await expect(
-      page.getByRole("link", { name: "E2E duplicate" }),
-    ).toBeVisible({ timeout: 15_000 });
-
-    await page.getByLabel("Save these filters as").fill("E2E duplicate");
-    await page.getByRole("button", { name: "Save report" }).click();
-    await expect(
-      page.getByText("You already have a saved report with that name.", {
-        exact: true,
-      }),
-    ).toBeVisible();
-
-    await page.getByRole("button", { name: "Delete" }).first().click();
+    const save = async () => {
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page.getByLabel("Save these filters as").fill("E2E duplicate");
+      await page.getByRole("button", { name: "Save report", exact: true }).click();
+    };
+    await save();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await save();
+    await expect(page.getByText("You already have a saved report with that name.", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: /^Saved reports/ }).click();
+    await page.getByRole("button", { name: "Delete E2E duplicate" }).click();
+    await page.getByRole("button", { name: "Confirm delete E2E duplicate" }).click();
   });
 
   test("the export actions carry the current filters", async ({ page }) => {

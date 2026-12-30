@@ -613,3 +613,10 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* Decorative annual recap cover, independent of chart series colors. */
+.recap-art {
+  background:
+    radial-gradient(ellipse at 80% 35%, #552d3c, transparent 55%),
+    radial-gradient(ellipse at bottom left, #6a3227, #300a13 60%);
+}

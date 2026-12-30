@@ -24,7 +24,7 @@ export default function SpendingCompareWidget({
 
   return (
     <WidgetShell
-      title="Spending"
+      title="Spending" href="/cash-flow"
       value={runningTotal !== null ? `${formatCurrency(runningTotal, currency)} this month` : undefined}
       error={error}
       empty={hasSpend ? null : "No spending recorded in either month yet."}

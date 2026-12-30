@@ -42,7 +42,14 @@ function hrefFor(filters: unknown): string | null {
 export default function SavedReportsSection({
   reports,
   currentFilters,
-}: Readonly<{ reports: SavedReport[]; currentFilters: ReportFilters }>) {
+  mode = "manage",
+  onDone,
+}: Readonly<{
+  reports: SavedReport[];
+  currentFilters: ReportFilters;
+  mode?: "save" | "manage";
+  onDone?: () => void;
+}>) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [name, setName] = useState("");
@@ -94,7 +101,10 @@ export default function SavedReportsSection({
         filters: currentFilters,
       }),
     });
-    if (ok) setName("");
+    if (ok) {
+      setName("");
+      onDone?.();
+    }
   }
 
   async function rename(event: React.SyntheticEvent, id: string) {
@@ -123,35 +133,42 @@ export default function SavedReportsSection({
 
   const disabled = busy || isPending;
 
+  if (mode === "save") {
+    return (
+      <Panel title="Save report">
+        <form onSubmit={save} className="flex flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 text-sm font-semibold">
+            <span className="mb-1 block text-xs text-muted">
+              Save these filters as
+            </span>
+            <Input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="July groceries"
+              maxLength={80}
+            />
+          </label>
+          <Button type="submit" disabled={disabled}>
+            Save report
+          </Button>
+        </form>
+
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-danger">
+            {error}
+          </p>
+        )}
+
+      </Panel>
+    );
+  }
+
   return (
-    <Panel eyebrow="Saved" title="Saved reports">
-      <form onSubmit={save} className="flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1 text-sm font-semibold">
-          <span className="mb-1 block text-xs text-muted">
-            Save these filters as
-          </span>
-          <Input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="July groceries"
-            maxLength={80}
-          />
-        </label>
-        <Button type="submit" disabled={disabled}>
-          Save report
-        </Button>
-      </form>
-
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
-
+    <Panel title="Saved reports">
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {reports.length === 0 ? (
         <p className="mt-4 text-sm text-muted">
-          No saved reports yet. Set a range and filters above, then save them
-          under a name to come back to.
+          No saved reports yet. Choose Save in the report header to keep your current filters.
         </p>
       ) : (
         <ul className="mt-4 space-y-2">
@@ -190,6 +207,7 @@ export default function SavedReportsSection({
                     {href ? (
                       <Link
                         href={href}
+                        onNavigate={onDone}
                         className="min-w-0 flex-1 truncate text-sm font-semibold text-accent focus-visible:outline-2"
                       >
                         {report.name}

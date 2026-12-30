@@ -90,12 +90,12 @@ export default function SidebarShell({
           // Page-coloured and borderless: the rail is part of the canvas, and
           // only the cards beside it sit on a raised surface.
           "group/sidebar sticky top-0 hidden h-screen w-16 shrink-0 flex-col bg-background transition-[width] duration-200 ease-in-out md:flex",
-          collapsed ? "lg:w-16" : "lg:w-56",
+          collapsed ? "lg:w-16" : "lg:w-[228px]",
         )}
       >
         {/* One 64px row: mark on the left, utilities and the collapse toggle
             on the right. It stacks when the rail is 64px wide. */}
-        <div className="flex shrink-0 flex-col items-center gap-2 py-4 lg:h-16 lg:flex-row lg:gap-0 lg:py-0 lg:pl-4 lg:pr-1 group-data-[collapsed=true]/sidebar:lg:h-auto group-data-[collapsed=true]/sidebar:lg:flex-col group-data-[collapsed=true]/sidebar:lg:gap-2 group-data-[collapsed=true]/sidebar:lg:px-0 group-data-[collapsed=true]/sidebar:lg:py-4">
+        <div className="flex shrink-0 flex-col items-center gap-2 py-4 lg:h-16 lg:flex-row lg:gap-0 lg:py-0 lg:pl-4 lg:pr-3 group-data-[collapsed=true]/sidebar:lg:h-auto group-data-[collapsed=true]/sidebar:lg:flex-col group-data-[collapsed=true]/sidebar:lg:gap-2 group-data-[collapsed=true]/sidebar:lg:px-0 group-data-[collapsed=true]/sidebar:lg:py-4">
           <Link
             href="/dashboard"
             aria-label="FundFlow, dashboard"
@@ -121,11 +121,11 @@ export default function SidebarShell({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 lg:pr-0 group-data-[collapsed=true]/sidebar:lg:pr-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3">
           {children}
         </div>
 
-        <div className="shrink-0 px-3 pb-3 pt-2 lg:pr-0 group-data-[collapsed=true]/sidebar:lg:pr-3">
+        <div className="shrink-0 px-3 pb-3 pt-2">
           {bottomBlock}
         </div>
       </aside>

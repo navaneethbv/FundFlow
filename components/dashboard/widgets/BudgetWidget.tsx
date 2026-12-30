@@ -42,7 +42,7 @@ export default function BudgetWidget({
 
   return (
     <WidgetShell
-      title="Budget"
+      title="Budget" href="/budget"
       value={groups.length > 0 ? `${formatCurrency(totalSpent, currency)} spent` : undefined}
       error={error}
       empty={

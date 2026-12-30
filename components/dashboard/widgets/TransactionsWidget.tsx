@@ -13,7 +13,7 @@ export default function TransactionsWidget({
   viewerId?: string;
   error?: string | null;
 }>) {
-  return <WidgetChoice title="Transactions" label="Recent transaction direction" error={error} options={[
+  return <WidgetChoice title="Transactions" href="/transactions" label="Recent transaction direction" error={error} options={[
     { value: "all", label: "All transactions", content: <RecentActivity transactions={transactions} accountNames={accountNames} viewerId={viewerId} /> },
     { value: "in", label: "Money in", content: <RecentActivity transactions={transactions.filter(row => row.amount < 0)} accountNames={accountNames} viewerId={viewerId} /> },
     { value: "out", label: "Money out", content: <RecentActivity transactions={transactions.filter(row => row.amount > 0)} accountNames={accountNames} viewerId={viewerId} /> },

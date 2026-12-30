@@ -15,7 +15,7 @@ export default function InvestmentsWidget({
 }>) {
   return (
     <WidgetShell
-      title="Investments"
+      title="Investments" href="/investments"
       error={error}
       empty={
         !summary || summary.total === 0

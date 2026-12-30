@@ -20,6 +20,15 @@ function reportUrl(html: string): URL {
 }
 
 describe("saved report loading validates the persisted schema", () => {
+  it("keeps saving separate from managing existing reports", () => {
+    const html = renderToStaticMarkup(createElement(SavedReportsSection, {
+      currentFilters: current, reports: [], mode: "save",
+    }));
+    expect(html).toContain("Save these filters as");
+    expect(html).not.toContain("No saved reports");
+    expect(render(current)).not.toContain("Save these filters as");
+  });
+
   it("migrates legacy v1 reports before linking, including their date sort defaults", () => {
     const legacy = { ...current, version: 1, sort: undefined, direction: undefined, merchants: ["  Coffee & Co  "] };
     const html = render(legacy);

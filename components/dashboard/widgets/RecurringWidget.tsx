@@ -97,7 +97,7 @@ export default function RecurringWidget({
       )}
     </> };
   });
-  return <WidgetChoice title="Recurring" label="Recurring window" error={error} options={options} />;
+  return <WidgetChoice title="Recurring" href="/recurring" label="Recurring window" error={error} options={options} />;
 }
 
 function RecurringRows({ displayItems, today, currency, overdueOnly }: Readonly<{
