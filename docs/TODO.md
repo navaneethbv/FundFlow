@@ -21,7 +21,6 @@ Shipped work and older checkpoints are in [the archive](archive/README.md); hidd
 - **Splits are not saved atomically.** `app/api/transactions/annotate/route.ts` deletes the old splits and then inserts the new ones, so a failure between the two loses them.
 - **Restore is off.** `backupRestore` must treat bank-synced tables as non-restorable, restore only what the user wrote, run in one database transaction, and limit archive size.
 - **Reports-only household members have no page.** The role and `/api/household/aggregates` exist, but nothing in the app opens the report. Keep `householdReportsOnly` off.
-- **Budget suggestions include dismissed recurring items** (`lib/budget-data.ts`).
 - **`/api/import/csv` has no caller in the app.** Remove it or give it one.
 - **No "revoke all integrations" action.** API tokens are revoked one at a time, or by a password change or MFA removal.
 - **Signed-in browser specs are out of date.** On a local Supabase stack many fail on renamed labels, duplicate headings, or old screenshots. The failures examined that were real app bugs are fixed. The first failure in each spec was reviewed, not every later step. See [the browser test guide](../tests/e2e/README.md).

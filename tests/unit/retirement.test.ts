@@ -28,6 +28,11 @@ describe("retirement projection", () => {
     expect(projectRetirement({ ...short, annualContribution: 80 }).depletionAge).toBeNull();
   });
 
+  it("keeps the savings estimate finite for near-zero returns", () => {
+    const result = projectRetirement({ ...base, currentSavings: 40, realReturnBefore: 1e-15 });
+    expect(result.extraAnnualSavings).toBeCloseTo(30, 8);
+  });
+
   it("closes the gap exactly with real returns too", () => {
     const input = { ...base, currentAge: 40, endAge: 95, realReturnBefore: 4, realReturnAfter: 2.5, annualSpending: 400 };
     const result = projectRetirement(input);

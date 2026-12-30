@@ -186,6 +186,8 @@ export async function loadBudgetData(
     .from("recurring_streams")
     .select("category")
     .eq("is_active", true)
+    .eq("stream_type", "outflow")
+    .is("dismissed_at", null)
     .limit(DEPENDENCY_LIMIT);
   let syncQuery = supabase
     .from("sync_jobs")

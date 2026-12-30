@@ -98,6 +98,23 @@ describe("buildAmortizationSchedule", () => {
     expect(() => buildAmortizationSchedule({ ...base, extraPayments: [{ date: "2026-01-01", amount: -1 }] })).toThrow("extra payment amount");
   });
 
+  it("rejects calendar rollovers in every schedule date", () => {
+    const base = { principal: 100, startDate: "2024-02-29", paymentAmount: 20, ratePeriods: [{ start: "2024-02-29", annualRate: 0 }] };
+    const invalid = "2025-02-29";
+    expect(() => buildAmortizationSchedule({ ...base, startDate: invalid })).toThrow("startDate");
+    expect(() => buildAmortizationSchedule({ ...base, ratePeriods: [{ start: invalid, annualRate: 0 }] })).toThrow("rate period start");
+    expect(() => buildAmortizationSchedule({ ...base, extraPayments: [{ date: invalid, amount: 10 }] })).toThrow("extra payment date");
+  });
+
+  it("rounds half-cent interest up before reducing principal", () => {
+    const result = buildAmortizationSchedule({
+      principal: 1015.50, startDate: "2024-02-29", paymentAmount: 1100,
+      ratePeriods: [{ start: "2024-02-29", annualRate: 12 }],
+    });
+    expect(result.totalInterest).toBe(10.16);
+    expect(result.totalPayments).toBe(1025.66);
+  });
+
   it("holds the prior payment through a rate change", () => {
     const result = buildAmortizationSchedule({
       principal: 500,
