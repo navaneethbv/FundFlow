@@ -79,15 +79,27 @@ The suite requires `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE
 It skips cleanly when those credentials are absent.
 Never point the suite at a project where temporary Auth users are not acceptable.
 
-## TODO — destructive/lifecycle specs (need a throwaway user)
+## Current state
 
-Still worth adding, but they mutate or destroy state, so they need the
-integration-test pattern (create user in `beforeAll`, delete in `afterAll`,
-never against real data):
+CI has no test account, so on pull requests only the signed-out checks run: 12 pass and 58 skip.
 
-1. Sign up → confirm → land on dashboard
-2. Enroll TOTP → sign out → sign-in resumes at the TOTP prompt (AAL2)
-3. Refresh twice → transaction count unchanged (sync idempotency)
-4. Disconnect bank → its accounts/transactions disappear
-5. Delete account → sign-in no longer works, data gone
-6. Revoke session in tab A → tab B's next navigation lands on `/login`
+Signed-in specs were run on 2026-12-30 against [a local stack](../../docs/QA.md#local-test-stack) and many failed on outdated expectations:
+
+- Account labels now read `••2002`, and some links were renamed or moved.
+- Some headings now appear twice, so a plain text match finds two elements.
+- Saved screenshots predate the current design.
+- `/_vercel/insights/script.js` returns 404 outside Vercel and trips the console check.
+- Specs written for fixed summer dates need the server clock set to match.
+
+The app bugs found this way are fixed. Repair the specs before relying on them.
+
+## Not covered yet
+
+Each needs a throwaway user created and deleted by the test:
+
+1. Sign up, confirm, and reach the dashboard
+2. Turn on MFA, sign out, and resume at the code prompt
+3. Refresh twice with no change in transaction count
+4. Disconnect a bank and see its data go
+5. Delete the account and fail to sign in again
+6. Revoke a session in one tab and be signed out in another

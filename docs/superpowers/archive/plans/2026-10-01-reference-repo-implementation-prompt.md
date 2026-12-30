@@ -10,7 +10,7 @@ The owner has approved the full scope: every feature and UI pattern in the plan,
 ## Read first, in this order
 
 1. `CLAUDE.md` and `AGENTS.md`. Their rules override anything below, including the naming and attribution rules for git and GitHub metadata.
-2. `docs/superpowers/plans/2026-10-01-reference-repo-feature-adoption.md`: the plan. Item numbers below refer to it.
+2. `docs/superpowers/archive/plans/2026-10-01-reference-repo-feature-adoption.md`: the plan. Item numbers below refer to it.
 3. `docs/reviews/2026-10-01-finance-repository-feature-comparison.md`: source links and acceptance conditions per idea.
 4. `docs/ARCHITECTURE.md` sections for each subsystem before you touch it, plus `docs/PALETTE.md` before any chart.
 5. `docs/TODO.md` and `docs/HANDOFF.md` for current status, and the installed Next.js docs in `node_modules/next/dist/docs/` before writing route or page code.

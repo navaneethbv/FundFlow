@@ -29,7 +29,8 @@ migrations, and they create and delete throwaway users against a real Supabase
 project. Because that is destructive, `tests/setup.ts` denies by default: a run
 that reaches `tests/integration/` with a `SUPABASE_SECRET_KEY` present **fails**
 unless `TEST_SUPABASE_URL` is set and equals the URL under test. Point it at a
-throwaway project, never one holding real user data. Unit tests
+throwaway project, never one holding real user data. A local Supabase stack
+works; `docs/QA.md` has the steps. Unit tests
 (`npm run test:unit`) are unaffected and need none of this.
 
 ## What this app is
@@ -60,6 +61,11 @@ Treat "no in-app AI" as retired wording: the constraint that survived it is the 
   `plaid_category_mappings`, `transaction_collections`,
   and the `profiles` preference columns. User-authored configuration is the
   test for joining that list; a provider-synced table never qualifies.
+- **Conflict checks in SQL raise `PT409`, never `40001`.** PostgREST retries
+  `40001` forever, so the save hangs and holds a connection. Routes use
+  `isConflictError` (`lib/db-conflict.ts`).
+- **A new table needs explicit grants** to `authenticated` and `service_role`,
+  or it fails on a fresh Supabase project. See `docs/ARCHITECTURE.md`.
 - Migrations in `supabase/migrations/` are applied by hand (CLI or dashboard).
   Nothing applies them to the live project for you, so code reading a new
   column fails until someone does. CI does verify them: `migration-check.yml`
@@ -246,6 +252,8 @@ Single-context layout: `CONTEXT.md` + `docs/adr/` at the repo root (created lazi
 - `docs/ARCHITECTURE.md` - request path, the security-relevant `lib/` modules,
   subsystem invariants in full. Read the relevant section before changing a
   subsystem.
+- `docs/FEATURE_FLAGS.md` - every hidden feature, how far it was tested, and
+  what it depends on. Update it when a flag is added or its default changes.
 - `docs/PALETTE.md` - the measurements behind the chart palette rules.
 - `docs/HANDOFF.md` - session-resume note. `docs/TODO.md` - deferred work.
   Update both when finishing significant work.

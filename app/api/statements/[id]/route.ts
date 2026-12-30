@@ -4,7 +4,7 @@ import { errorResponse, requireUser } from "@/lib/http";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createServiceClient } from "@/lib/supabase/service";
 
-const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface RouteContext {
   params: Promise<{ id: string }>;

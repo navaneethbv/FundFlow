@@ -112,7 +112,7 @@ select throws_ok(
 
 select is((select count(*)::integer from public.recurring_streams where stream_id = 'rollback-stream'), 0, 'invalid joins do not leave earlier provider writes');
 
-select is((select proconfig @> array['search_path='] from pg_proc where oid = 'public.reconcile_plaid_recurring(uuid,uuid,jsonb)'::regprocedure), true, 'provider RPC fixes its search path');
+select is((select proconfig @> array['search_path=""'] from pg_proc where oid = 'public.reconcile_plaid_recurring(uuid,uuid,jsonb)'::regprocedure), true, 'provider RPC fixes its search path');
 select is(has_function_privilege('service_role', 'public.reconcile_plaid_recurring(uuid,uuid,jsonb)', 'execute'), true, 'provider RPC is granted to service role');
 select is(has_function_privilege('authenticated', 'public.reconcile_plaid_recurring(uuid,uuid,jsonb)', 'execute'), false, 'provider RPC is not granted to authenticated');
 

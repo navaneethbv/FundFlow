@@ -25,8 +25,16 @@ use), deployed on **Vercel + Supabase**.
 - **Investments** (`/investments`) — holdings, allocation, targets with a rebalancing planner, dividends and interest, performance, and top movers from Plaid investment accounts.
 - **Account reconciliation** (Accounts → Reconcile) — enter a statement's ending balance, mark its transactions cleared, see cleared/outstanding/the difference, and record an audited balance adjustment when the bank is right.
 - **Forecasting** (`/forecasting`) — a **FIRE independence simulator**: month-by-month compounding projection with scheduled life events (windfalls, one-time outlays, ongoing spend changes), safe-withdrawal-rate targets, and progress toward Lean/Standard/Fat/Coast FIRE.
+- **Planning tools** (`/planning`) — calculators, including a retirement plan with pensions, the age savings run out, and the earliest workable retirement age.
 - **Advice** (`/advice`), **monthly review** (`/review`), and a yearly **Wrapped** (`/wrapped`) retrospective.
 - **Keyboard shortcuts** — type `g` then a destination key (`d` dashboard, `t` transactions, `b` budget, `c` cash flow, `r` recurring, `g` goals, `f` forecasting, `s` settings), `?` for the cheat sheet, and `Cmd+K` for the command palette. Input fields are exempt and `prefers-reduced-motion` is respected across the UI.
+
+### Hidden features
+
+Another 53 finished features ship turned off, including bulk edit, transaction review, import undo, rules with several conditions, home equity, a paycheck planner, and a statement vault.
+[The flag guide](docs/FEATURE_FLAGS.md) lists them all with test results and explains how to turn them on.
+
+### AI and exports
 
 The default path for AI is **export, not upload**.
 FundFlow gives you a **privacy-safe CSV or JSON** (merchant, amount, date, category only) to feed to any AI tool you choose, plus an on-demand **PDF summary report**, all from Settings.
@@ -34,7 +42,7 @@ Nothing leaves the app on that path.
 
 There is also an **opt-in in-app AI surface**, dark by default and described under [AI](#ai) below.
 
-The monthly encrypted backup can be generated in-app, but restore is currently disabled by default while the provider-synced account restore design is being replaced. FundFlow can also deliver a visual weekly report for the previous Monday through Sunday to the user's signup email. The Monday report includes categorized spending, week-over-week change, top merchants, budget pace, cash flow, and bank and credit card breakdowns, with an expanded PDF attached. It excludes balances, account numbers or masks, and transaction-level detail.
+An encrypted backup can be emailed monthly; restoring one inside the app is turned off until it is redesigned. FundFlow can also deliver a visual weekly report for the previous Monday through Sunday to the user's signup email. The Monday report includes categorized spending, week-over-week change, top merchants, budget pace, cash flow, and bank and credit card breakdowns, with an expanded PDF attached. It excludes balances, account numbers or masks, and transaction-level detail.
 
 ## Stack
 
@@ -182,12 +190,13 @@ username `user_good` / password `pass_good`.
 npm run test:unit   # the full unit suite: crypto round-trip/tamper, CSV masking,
                     # rules engine, FIRE simulator, keyboard shortcuts, and
                     # component render tests (no external services)
-npm test            # also runs integration tests against your Supabase project
+npm test            # also runs integration tests against a throwaway project
 ```
 
-Integration tests (`tests/integration/`) require `.env.local` and applied
-migrations. They verify **cross-user RLS isolation** and **sync idempotency**
-(re-applying the same transaction never duplicates). They auto-skip if env is missing.
+Integration tests (`tests/integration/`) create and delete users, so they run only
+when `TEST_SUPABASE_URL` matches the configured project. They verify **cross-user RLS
+isolation** and **sync idempotency** (re-applying the same transaction never duplicates).
+Use [a local Supabase stack](docs/QA.md#local-test-stack), never your real project.
 
 ## Deploy (Vercel)
 
@@ -235,7 +244,7 @@ app/
   api/rules/batch/                                  retroactive smart-rules apply (dry-run preview + live)
   dashboard/ transactions/ accounts/ cash-flow/ budget/ recurring/
   reports/ goals/ investments/ forecasting/ advice/ debt/ review/
-  wrapped/ calendar-ish views, plus login/ signup/ settings/ notifications/ admin/
+  wrapped/ planning/ merchants/ household/, plus login/ signup/ settings/ notifications/ admin/
   auth/callback/                                    email-confirm/OAuth exchange
 components/
   charts/                                           server-rendered SVG charts
@@ -293,8 +302,9 @@ Routing it through the page-auth guard redirects it to `/login`, and the browser
 ## Docs
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) - request path, key `lib/` modules, and subsystem invariants.
-- [`docs/TODO.md`](docs/TODO.md) - deferred work and the current program status.
+- [`docs/TODO.md`](docs/TODO.md) - open work.
 - [`docs/HANDOFF.md`](docs/HANDOFF.md) - session-resume notes.
+- [`docs/FEATURE_FLAGS.md`](docs/FEATURE_FLAGS.md) - hidden features and how to turn them on.
 - [`docs/QA.md`](docs/QA.md) - runbook for flows needing live credentials or screenshots.
 - [`docs/PALETTE.md`](docs/PALETTE.md) - the measurements behind the chart palette rules.
 - [`docs/archive/`](docs/archive/) - closed reviews and superseded changelogs, kept for provenance. Not current truth.

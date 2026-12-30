@@ -5,7 +5,7 @@
 This plan converts the September 3, 2026 authenticated UI audit into a sequential implementation handoff.
 It is written so another LLM can reproduce the evidence, implement each fix, and prove the result without relying on conversation history.
 
-The companion findings document is `docs/FundFlow-UI-and-Monarch-Parity-Findings-2026-09-03.md`.
+The companion findings document is `docs/archive/FundFlow-UI-and-Monarch-Parity-Findings-2026-09-03.md`.
 Read it before modifying code.
 
 As of 2026-09-04, the initial interaction-confidence and low-risk trust-fix

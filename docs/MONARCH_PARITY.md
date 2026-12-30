@@ -4,7 +4,7 @@ Status: **partial**. The December 29 signed-in review covered Dashboard,
 Accounts, Transactions, Cash Flow, Reports, Budget, Recurring, Goals,
 Investments and Forecast. The comparison identified missing date navigation,
 prominent management panels and a missing read/unread notification preview.
-The current changes address those areas. The comparison predates these edits.
+Those areas were addressed in December. The comparison predates these edits.
 Visual equivalence, live provider coverage and write workflows remain unverified.
 
 ## November review (historical)

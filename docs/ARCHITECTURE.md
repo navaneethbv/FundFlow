@@ -83,12 +83,12 @@ flowchart TB
   It is unavailable for historical months, account/institution filters, or non-USD account sets.
 
 Flags: `balanceQualityReview`, `connectionHealth`, `historyProvenance`, `paycheckPlanner`, `paydaySettings`, and `budgetDailyAllowance`.
-All default off; new pages and handlers return 404 when disabled, and background processing skips the new work.
+All but `budgetDailyAllowance` default off; new pages and handlers return 404 when disabled, and background processing skips the new work.
 The planner needs confirmed payday settings to produce a plan, and the connection page reads balance reviews only when that separate flag is enabled.
 
 ## Collections, budgets, and manual assets (default off)
 
-Group 7 is defined in [its contract and checklist](superpowers/specs/2026-10-03-budgets-collections-assets.md).
+Group 7 is defined in [its contract and checklist](superpowers/archive/specs/2026-10-03-budgets-collections-assets.md).
 Collections use the canonical financial projection so splits, classification, exclusions, and linked refunds agree with the ledger.
 Their optional budgets are user-authored configuration in `transaction_collections`; RLS includes owner, session-revocation, and MFA checks.
 Budget moves are atomic, owner-scoped service writes with `budget_moves` history.
@@ -102,7 +102,7 @@ Accounts, dashboard net worth, forecasting, and account CSV exports read that vi
 Valuation saves serialize on the account row and compare versions; legacy balance updates cannot bypass valuation history.
 Daily account snapshots materialize growth through the viewer date before capturing ordinary balances, keeping estimated assets out of the manual snapshot writer.
 The new histories and configuration are included in takeout/backup; generic in-app restore skips them pending a validated restore path.
-All flags remain off; typed assets require `typedManualAssets`, `assetOwnership`, and `historyProvenance` together.
+All but `budgetOverAllocation` default off; typed assets require `typedManualAssets`, `assetOwnership`, and `historyProvenance` together.
 
 ## Key modules in `lib/`
 
@@ -501,25 +501,28 @@ Invariants:
   in `app/layout.tsx`) needs no CSP entry: its script is dynamically injected
   (trusted via `strict-dynamic`) and its beacons hit the same-origin
   `/_vercel/insights/*` (covered by `connect-src 'self'`).
-- Every user table has RLS with owner-only `select` (client writes allowed only
-  on `budgets`, `saved_reports`, `user_tags`, `merchant_rules`,
-  `category_overrides`, `plaid_category_mappings`, `households`, `goals`, `shared_expenses`,
-  `saved_views`, `notifications`, `alert_preferences`, `payday_settings`, and the `profiles`
-  preference columns — all hold nothing but user-authored configuration, which is
-  the test for joining that list; a provider-synced table never qualifies,
-  see `20260730180000_recurring_streams_revert_client_write.sql`). Migrations
-  live in `supabase/migrations/` and are applied via the Supabase CLI or
-  dashboard SQL editor — there is no migration runner in CI. Code that reads a
-  column from a new migration fails until that migration is applied to the
-  live project.
+- Every user table has RLS. Clients may write only user-authored data, never
+  what a bank sync produced; `CLAUDE.md` lists the tables new code may write to.
+  Some older tables also accept owner writes, including `holdings` and
+  `securities` (manual holdings), `goal_accounts`, `linked_transfers`,
+  `scheduled_transactions`, and `budget_templates`. `pg_policies` on an applied
+  schema is the full answer.
+- Migrations in `supabase/migrations/` are applied to production by hand. CI
+  applies all of them to an empty database and runs the `scripts/check-*.sql`
+  assertions, but never touches production. Code that reads a new column fails
+  until its migration is applied.
+- **Every new table needs explicit grants** for `authenticated` and
+  `service_role`. New Supabase projects no longer grant them automatically, so
+  a table without them fails with "permission denied" on a fresh install while
+  working on an older project. RLS still decides which rows are visible.
 - The reference-adoption transaction tools migration
   (`20261002100000_rules_transactions_adoption.sql`) adds the
   `plaid_category_mappings` and `merchant_aliases` tables, the Bayes provenance
   column, and the owner-scoped merchant merge function.
-- Two private Supabase Storage buckets, both user-prefixed-path RLS
-  (`(storage.foldername(name))[1] = auth.uid()::text`): `receipts` (Phase 12
-  migration; schema only, no upload route built yet) and `avatars` (Phase 13,
-  backing `ProfileSection`'s photo upload). Both render through short-lived
+- Three private Supabase Storage buckets, all with user-prefixed-path RLS
+  (`(storage.foldername(name))[1] = auth.uid()::text`): `receipts` (the receipt
+  inbox), `avatars` (profile photo), and `statements` (the statement vault).
+  Files are read through short-lived
   signed URLs; the existing `img-src 'self' data: https:` CSP directive
   already permits them, so a new bucket needs no CSP change.
 - `public/sw.js` caches **only** content-addressed static assets (style/script/
@@ -554,6 +557,13 @@ Invariants:
   fetches transactions **bounded to the 6-month render window** (oldest-date
   probe drives the month browser) — don't reintroduce a select-all, the
   2-minute auto re-render multiplies whatever this costs.
+
+## Conflicting writes
+
+Several saves check that the record has not changed since it was read. When it has, the database function raises `PT409` and the route answers 409 with a "changed, reload" message.
+Never raise `40001` or `serialization_failure` for this. PostgREST treats those as "retry", repeats the call without limit, never answers, and holds a database connection even after the browser leaves.
+`isConflictError` in `lib/db-conflict.ts` recognises both codes, so the app works before and after `20261230060000_conflict_errors_without_retry.sql`.
+`tests/unit/db-conflict.test.ts` fails if a later migration raises `40001`.
 
 ## Shared recurring inputs
 

@@ -32,8 +32,8 @@ export default function InvestmentIncomePanel({ income }: Readonly<{ income: Inv
               {income.months.map((month) => (
                 <tr key={month.month}>
                   <th scope="row" className="w-20 py-1 pr-3 text-left text-xs font-normal whitespace-nowrap text-muted">{formatMonth(month.month)}</th>
-                  <td className="w-full py-1" aria-hidden="true">
-                    <div className="h-2 rounded-r-full" style={{
+                  <td className="w-full py-1">
+                    <div aria-hidden="true" className="h-2 rounded-r-full" style={{
                       width: `${largest > 0 ? (Math.max(0, month.total) / largest) * 100 : 0}%`,
                       background: "var(--viz-1)",
                     }} />

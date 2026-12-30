@@ -197,4 +197,4 @@ This report covers every main authenticated navigation page and every Settings s
 Implementation and regression evidence are tracked in the linked plan.
 No claim is made that fixes are deployed until a fresh deployment is inspected.
 
-See [the implementation plan](../plans/2026-09-05-ui-page-fixes.md).
+See [the implementation plan](../superpowers/archive/plans/2026-09-05-ui-page-fixes.md).

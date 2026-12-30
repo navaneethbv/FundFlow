@@ -72,13 +72,14 @@ function PlanTable({ targets, subtotals, currency }: Readonly<{
   const validCash = Number.isFinite(newCash) && newCash >= 0;
   const plan = buildRebalancePlan({ subtotals, targets, newCash: validCash ? newCash : 0, allowSelling });
   const drifted = plan.rows.filter((row) => row.outsideBand);
+  const driftList = drifted.map((row) => `${row.label} (${signed(row.driftPct, " pts")})`).join(", ");
 
   return (
     <div className="space-y-4">
       <p className="text-sm">
         {drifted.length === 0
           ? `Every class is within ${targets.band} points of its target.`
-          : `Outside the ${targets.band}-point band: ${drifted.map((row) => `${row.label} (${signed(row.driftPct, " pts")})`).join(", ")}.`}
+          : `Outside the ${targets.band}-point band: ${driftList}.`}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={`New money to invest (${currency})`} htmlFor="rebalance-cash"

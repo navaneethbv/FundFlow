@@ -27,7 +27,7 @@ Sure is AGPL-3.0 and FundFlow is Apache-2.0, so only ideas were taken: no Sure c
 ## Already present in FundFlow
 
 Many Sure features exist here but are off by default, including the import wizard, compound rules, bulk edit, transaction details, statement storage, subscription catalog, merchants, loan details, and tax buckets.
-Their acceptance checks are in [the rollout review](../FEATURE_FLAGS.md). This review did not change any default.
+Their test results are in [the flag guide](../FEATURE_FLAGS.md). This review did not change any default.
 
 ## Not built
 
@@ -45,4 +45,5 @@ Their acceptance checks are in [the rollout review](../FEATURE_FLAGS.md). This r
 
 Unit tests, type check, lint, production build, palette check, and component browser tests at 375px and 1440px in light and dark.
 Every migration, including the new one, was applied to an empty PostgreSQL 16 with stand-ins for the Supabase schemas, and `scripts/check-rls.sql` passed.
-Not verified: a live Supabase project, live Plaid data, and signed-in production pages.
+A later pass ran the app signed in on a local Supabase stack; [the handoff](../HANDOFF.md) lists what it found.
+Not verified: live Plaid data and signed-in production pages.

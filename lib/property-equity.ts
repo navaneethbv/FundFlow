@@ -7,7 +7,7 @@ export function mortgageSchedule(terms: MortgageTerms): AmortizationResult {
     || !Number.isFinite(terms.annualRate) || terms.annualRate < 0 || terms.annualRate > 100
     || !Number.isFinite(terms.principal) || terms.principal <= 0 || terms.principal >= 1e12
     || !Number.isFinite(terms.paymentAmount) || terms.paymentAmount <= 0 || terms.paymentAmount >= 1e12) throw new Error("Invalid mortgage terms");
-  return buildAmortizationSchedule({ ...terms, ratePeriods: [{ start: terms.startDate, annualRate: terms.annualRate }], periodCap: terms.termMonths });
+  return buildAmortizationSchedule({ ...terms, ratePeriods: [{ start: terms.startDate, annualRate: terms.annualRate }], periodCap: terms.termMonths, settleRounding: true });
 }
 
 /** Exact-date observations take precedence. Never carry a future observation

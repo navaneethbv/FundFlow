@@ -153,7 +153,7 @@ export default function RetirementPlanner({ age, currentSavings, monthlyContribu
               <Input id={`stream-amount-${stream.id}`} type="number" inputMode="decimal" step={50} value={stream.monthly}
                 onChange={(event) => { updateStream(stream.id, { monthly: event.target.value }); }} />
             </Field>
-            <Button type="button" variant="ghost" aria-label={`Remove ${stream.name || `income ${index + 1}`}`}
+            <Button type="button" variant="ghost" aria-label={["Remove", stream.name || ["income", index + 1].join(" ")].join(" ")}
               onClick={() => { setStreams((current) => current.filter((item) => item.id !== stream.id)); }}>Remove</Button>
           </li>
         ))}
