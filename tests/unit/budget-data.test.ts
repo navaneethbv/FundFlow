@@ -87,6 +87,8 @@ describe("loadBudgetData", () => {
       now: new Date("2026-07-29T12:00:00.000Z"),
     });
 
+    expect(supabase.callsOn("recurring_streams")).toContainEqual({ method: "is", args: ["dismissed_at", null] });
+    expect(supabase.callsOn("recurring_streams")).toContainEqual({ method: "eq", args: ["stream_type", "outflow"] });
     for (const table of [
       "budgets",
       "budget_periods",
@@ -127,6 +129,8 @@ describe("loadBudgetData", () => {
       now: new Date("2026-07-29T12:00:00.000Z"),
     });
 
+    expect(supabase.callsOn("recurring_streams")).toContainEqual({ method: "is", args: ["dismissed_at", null] });
+    expect(supabase.callsOn("recurring_streams")).toContainEqual({ method: "eq", args: ["stream_type", "outflow"] });
     for (const table of [
       "budgets",
       "budget_periods",

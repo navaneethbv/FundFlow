@@ -1,4 +1,4 @@
-import { addMonths, parseDate, isoDate } from "@/lib/date-utils";
+import { addMonths, parseDate, isoDate, isValidDateKey } from "@/lib/date-utils";
 
 export type PaymentStrategy = "reamortize" | "hold";
 
@@ -59,7 +59,7 @@ function round2(value: number): number {
 }
 
 function assertDate(value: string, field: string): void {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(parseDate(value).getTime())) {
+  if (!isValidDateKey(value) || isoDate(parseDate(value)) !== value) {
     throw new Error(`${field} must be an ISO date`);
   }
 }
@@ -102,7 +102,10 @@ function extrasOnDate(extras: AmortizationExtraPayment[], date: string): number 
  */
 /** One month: interest accrues, the scheduled payment applies, then any extra. */
 function amortizePeriod(openingPrincipal: number, annualRate: number, scheduledPayment: number, extras: number) {
-  const interest = round2(openingPrincipal * (annualRate / 100 / 12));
+  // Apply the annual percentage to whole cents before dividing. Computing
+  // the monthly rate first can push an exact half-cent below the midpoint.
+  const openingCents = Math.round(openingPrincipal * 100);
+  const interest = Math.round((openingCents * annualRate) / 1200) / 100;
   const required = round2(openingPrincipal + interest);
   const payment = Math.min(scheduledPayment, required);
   const afterScheduled = round2(required - payment);

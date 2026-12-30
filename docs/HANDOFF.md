@@ -3,6 +3,10 @@
 The latest state, for whoever picks this up next.
 Open work is in [TODO](TODO.md). Earlier sessions are in [the archive](archive/HANDOFF-2026-08-to-12.md).
 
+## 2026-12-30 planning and budget review
+
+Budget suggestions now use only active, undismissed outflows for recurring expenses. Amortization validates calendar dates and computes interest from principal cents. Retirement calculations preserve small returns near zero. No schema changes are required.
+
 ## 2026-12-30: hidden features tested, docs refreshed
 
 [PR #260](https://github.com/navaneethbv/FundFlow/pull/260) holds this work and [the comparison with Sure](reviews/2026-12-30-correctness-and-sure-features.md).

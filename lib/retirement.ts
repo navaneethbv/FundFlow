@@ -109,7 +109,7 @@ function extraSavings(input: RetirementInputs, gap: number): number | null {
   const years = input.retirementAge - input.currentAge;
   if (years === 0) return null;
   const rate = input.realReturnBefore / 100;
-  const growthOfOne = rate === 0 ? years : ((1 + rate) ** years - 1) / rate;
+  const growthOfOne = rate === 0 ? years : Math.expm1(years * Math.log1p(rate)) / rate;
   return gap / growthOfOne;
 }
 
