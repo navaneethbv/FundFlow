@@ -14,6 +14,7 @@ test.describe("dashboard completion", () => {
     await signIn(page, account);
     await page.goto("/dashboard");
 
+    await expect(page.getByRole("link", { name: "See your year" })).toHaveAttribute("href", /^\/wrapped\?year=\d{4}$/);
     await expect(page.getByText("Fixed", { exact: true })).toBeVisible();
     await expect(page.getByText("Flexible", { exact: true })).toBeVisible();
     await expect(page.getByText("Non-monthly", { exact: true })).toBeVisible();
@@ -97,6 +98,7 @@ test.describe("dashboard completion", () => {
     await signIn(page, account);
     await page.goto("/dashboard?month=2026-08");
 
+    await page.getByText("Account activity", { exact: true }).first().click();
     // With 2 depository accounts, the dropdown button appears in the Account activity panel
     const dropdownTrigger = page.getByRole("button", { name: /Quality Checking •1001/ });
     await expect(dropdownTrigger).toBeVisible();

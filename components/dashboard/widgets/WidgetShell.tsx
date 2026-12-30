@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Panel from "@/components/ui/Panel";
 
 /**
@@ -18,6 +19,7 @@ import Panel from "@/components/ui/Panel";
  */
 export default function WidgetShell({
   title,
+  href,
   value,
   action,
   error = null,
@@ -26,6 +28,7 @@ export default function WidgetShell({
   children,
 }: Readonly<{
   title: string;
+  href?: string;
   /** Inline muted value shown next to the title, e.g. "$13,928.05 this month". Always a money figure, hence the blur hook. */
   value?: string;
   action?: React.ReactNode;
@@ -44,7 +47,7 @@ export default function WidgetShell({
     <Panel
       title={
         <span className="flex flex-wrap items-baseline gap-1.5">
-          <span>{title}</span>
+          {href ? <Link href={href} prefetch={false} className="hover:underline focus-visible:outline-2">{title}</Link> : title}
           {value && <span data-money className="text-sm font-normal text-muted">{value}</span>}
         </span>
       }

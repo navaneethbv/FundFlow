@@ -14,6 +14,7 @@
  */
 
 export const WIDGET_KEYS = [
+  "yearInMoney",
   "budget",
   "spendingCompare",
   "netWorth",
@@ -167,6 +168,12 @@ export interface WidgetDefinition {
 }
 
 export const WIDGET_DEFINITIONS: Record<WidgetKey, WidgetDefinition> = {
+  yearInMoney: {
+    key: "yearInMoney",
+    label: "Your Year in Money",
+    hint: "Open your personal annual recap",
+    column: "left",
+  },
   budget: {
     key: "budget",
     label: "Budget",

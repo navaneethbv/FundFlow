@@ -46,11 +46,8 @@ test.describe.serial("authenticated golden path", () => {
 
   test("dashboard renders the command center (tiles when banks exist)", async () => {
     await page.goto("/dashboard");
-    // The greeting heading is dynamic (time-of-day word + display name), so
-    // match its stable shape rather than a literal string (V1 shell
-    // restructure replaced "Financial command center" with this greeting).
     await expect(
-      page.getByText(/^Good (morning|afternoon|evening),/),
+      page.getByRole("heading", { name: "Dashboard", level: 1 }),
     ).toBeVisible();
 
     const emptyState = page.getByText("No banks connected");
@@ -63,9 +60,10 @@ test.describe.serial("authenticated golden path", () => {
       });
       return;
     }
+    await page.goto("/dashboard?view=monitor");
     // "—" values are fine; the tiles must render.
     await expect(page.getByText("Safe to spend")).toBeVisible();
-    await expect(page.getByText("Emergency runway")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Emergency runway" })).toBeVisible();
     await expect(page.getByText("Next paycheck")).toBeVisible();
   });
 

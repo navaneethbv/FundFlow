@@ -9,7 +9,7 @@ export default function GoalsWidget({
 }: Readonly<{ goals: GoalSummaryItem[]; error?: string | null }>) {
   return (
     <WidgetShell
-      title="Goals"
+      title="Goals" href="/goals"
       error={error}
       action={
         <ButtonLink href="/goals" variant="ghost" size="sm">View goals</ButtonLink>

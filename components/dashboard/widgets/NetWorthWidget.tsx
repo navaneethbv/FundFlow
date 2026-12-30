@@ -42,7 +42,7 @@ export default function NetWorthWidget({
 
   return (
     <WidgetShell
-      title="Net worth"
+      title="Net worth" href="/accounts"
       error={error}
       empty={latest ? null : "Connect an account to start tracking net worth."}
       action={

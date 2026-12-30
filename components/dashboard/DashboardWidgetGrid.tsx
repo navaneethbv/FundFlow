@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import YearInMoneyWidget from "@/components/dashboard/widgets/YearInMoneyWidget";
 import BudgetWidget from "@/components/dashboard/widgets/BudgetWidget";
 import GoalsWidget from "@/components/dashboard/widgets/GoalsWidget";
 import InvestmentsWidget from "@/components/dashboard/widgets/InvestmentsWidget";
@@ -82,6 +83,8 @@ export default function DashboardWidgetGrid({
 
   const render = (key: WidgetKey) => {
     switch (key) {
+      case "yearInMoney":
+        return <YearInMoneyWidget today={today} />;
       case "budget":
         return (
           <BudgetWidget

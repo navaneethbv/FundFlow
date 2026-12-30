@@ -11,7 +11,7 @@ import ReportControls, { reportHref, TAB_LABELS } from "@/components/reports/Rep
 import ReportRightRail from "@/components/reports/ReportRightRail";
 import ReportSummaryPanel from "@/components/reports/ReportSummaryPanel";
 import ReportTransactions from "@/components/reports/ReportTransactions";
-import SavedReportsSection from "@/components/reports/SavedReportsSection";
+import ReportLibrary from "@/components/reports/ReportLibrary";
 import PrintReportButton from "@/components/reports/PrintReportButton";
 import ReportPrintContext from "@/components/reports/ReportPrintContext";
 import ReportComparison from "@/components/reports/ReportComparison";
@@ -154,8 +154,12 @@ export default async function ReportsPage({ searchParams }: Readonly<PageProps>)
     <AppShell active="reports" email={user.email}>
       <PageHeader
         title="Reports"
-        description="Custom multidimensional analysis across dates, categories, and merchants. For periodic cash flow trends, see Cash Flow."
-        actions={<PrintReportButton />}
+        actions={
+          <>
+            <ReportLibrary key={exportParams.toString()} reports={savedReports} filters={filters} />
+            <PrintReportButton />
+          </>
+        }
       />
 
       <ReportPrintContext filters={filters} currency={currencyLabel} page={page}
@@ -292,7 +296,7 @@ export default async function ReportsPage({ searchParams }: Readonly<PageProps>)
         </>
       )}
 
-      <div data-report-no-print><SavedReportsSection reports={savedReports} currentFilters={filters} /></div>
+
     </AppShell>
     </div>
   );

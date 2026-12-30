@@ -27,8 +27,6 @@ import { loadGoalsPageData } from "@/lib/goals-data";
 import { loadLatestWeeklyDelivery } from "@/lib/weekly-delivery-history";
 import { toGoalSummaryItem, toLegacyGoalSummaryItem } from "@/lib/goal-summary";
 import { accountDisplayLabel } from "@/lib/account-label";
-import { normalizeReportTimezone } from "@/lib/report-period";
-import { resolveDisplayName, greetingInTimezone } from "@/lib/greeting";
 import ScopeChips from "@/components/dashboard/ScopeChips";
 import type { DashboardPrefs } from "@/components/settings/DashboardPrefsSection";
 import { firstSearchParam } from "@/lib/search-params";
@@ -99,17 +97,10 @@ export default async function DashboardPage({ searchParams }: Readonly<PageProps
   const hasHousehold = (householdRows ?? []).length > 0;
   const { data: profileRow } = await supabase
     .from("profiles")
-    .select("dashboard_prefs, display_name, full_name, timezone")
+    .select("dashboard_prefs")
     .eq("id", user?.id ?? "")
     .maybeSingle();
   const dashboardPrefs = (profileRow?.dashboard_prefs ?? {}) as DashboardPrefs;
-  const greetingName = resolveDisplayName({
-    displayName: profileRow?.display_name as string | null,
-    fullName: profileRow?.full_name as string | null,
-    email: user?.email,
-  });
-  const greeting = greetingInTimezone(new Date(), normalizeReportTimezone(profileRow?.timezone as string | null));
-
   const plaidItems = (items ?? []) as PlaidItem[];
   const hasBanks = plaidItems.length > 0;
   const brokenBanks = plaidItems.filter((item) => item.status === "error");
@@ -140,10 +131,9 @@ export default async function DashboardPage({ searchParams }: Readonly<PageProps
     <AppShell active={activeView} email={user?.email}>
       {hasBanks && <AutoRefresh />}
       <PageHeader
-        title={`Good ${greeting}, ${greetingName}`}
+        title="Dashboard"
         actions={<DashboardHeaderActions activeView={activeView} prefsRaw={profileRow?.dashboard_prefs} />}
       />
-      <DashboardSetupPanels supabase={supabase} userId={user?.id} dashboardPrefs={profileRow?.dashboard_prefs} />
       <FreshnessBanner brokenBanks={brokenBanks} isStale={data.syncIsStale} />
       <ManualAssetNotice />
       {!hasBanks ? (
@@ -155,6 +145,7 @@ export default async function DashboardPage({ searchParams }: Readonly<PageProps
         />
       ) : (
         <>
+          <Disclosure title="Filters, views and financial status" open={activeView !== "overview" || Boolean(selectedAccountId || selectedItemId || selectedMonth || scopeParam)}>
           <DashboardToolbar
             accounts={data.accounts}
             months={data.availableMonths}
@@ -166,7 +157,6 @@ export default async function DashboardPage({ searchParams }: Readonly<PageProps
             lastSyncAgoMinutes={data.lastSyncAgoMinutes}
             extraParams={extraParams}
           />
-          <Disclosure title="Views and financial status" open={activeView !== "overview"}>
           <DashboardViewTabs
             activeView={activeView}
             withOverview={widgetsEnabled}
@@ -254,6 +244,7 @@ export default async function DashboardPage({ searchParams }: Readonly<PageProps
           )}
         </>
       )}
+      <DashboardSetupPanels supabase={supabase} userId={user?.id} dashboardPrefs={profileRow?.dashboard_prefs} />
     </AppShell>
   );
 }

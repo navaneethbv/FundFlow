@@ -1,3 +1,4 @@
+import SearchButton from "@/components/shell/SearchButton";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { cn } from "@/lib/cn";
@@ -46,11 +47,11 @@ function NavLink({
         "mb-0.5 inline-flex items-center gap-3 rounded-field text-base font-normal transition-colors duration-150 focus-visible:outline-2",
         compact
           ? "min-h-11 shrink-0 px-3 py-2"
-          : "h-9 w-full px-3 md:justify-center md:px-0 lg:justify-start lg:px-3 group-data-[collapsed=true]/sidebar:justify-center group-data-[collapsed=true]/sidebar:px-0",
+          : "h-10 w-full px-3 md:justify-center md:px-0 lg:justify-start lg:px-3 group-data-[collapsed=true]/sidebar:justify-center group-data-[collapsed=true]/sidebar:px-0",
         isActive
           ? // Neutral fill, no brand colour: the active page is marked by
             // surface tone alone.
-            "bg-panel-2 text-foreground"
+            "bg-foreground/15 text-foreground"
           : "text-foreground/90 hover:bg-panel-hover hover:text-foreground",
       )}
     >
@@ -85,8 +86,9 @@ export default async function AppSidebar({
   const enabledItems = getEnabledNavItems();
 
   const primaryItems = enabledItems.filter((i) => i.category === "primary");
-  const planningItems = enabledItems.filter((i) => i.category === "planning");
-  const manageItems = enabledItems.filter((i) => i.category === "manage");
+  const secondary = new Set(["debt", "planning", "advice"]);
+  const planningItems = enabledItems.filter(item => item.category === "planning" && !secondary.has(item.key));
+  const manageItems = enabledItems.filter(item => item.category === "manage" || secondary.has(item.key));
 
   const cookieStore = await cookies();
   const cookieCollapsed = cookieStore.get(SIDEBAR_COLLAPSED_COOKIE)?.value === "true";
@@ -159,12 +161,7 @@ export default async function AppSidebar({
       <SidebarShell
         initialCollapsed={initialCollapsed}
         utilityIcons={<SidebarUtilityIcons skeleton={skeleton} />}
-        bottomBlock={
-          <div className="space-y-1">
-            {!skeleton && <AskAiLowerRailLink />}
-            <UserMenu displayName={displayName} email={email} avatarUrl={avatarUrl} />
-          </div>
-        }
+        bottomBlock={<UserMenu displayName={displayName} email={email} avatarUrl={avatarUrl} />}
         mobileNav={
           <MobileNavigation
             active={active}
@@ -178,22 +175,28 @@ export default async function AppSidebar({
           />
         }
       >
+        <SearchButton />
         <nav aria-label="Primary">
-          {primaryItems.map((item) => (
+          {primaryItems.filter(item => item.key === "dashboard").map(item => (
             <NavLink key={item.key} item={item} active={active} />
           ))}
-          {/* One flat list. The group names stay for assistive tech; a 12px
-              gap is the only visible seam. */}
+          {!skeleton && <AskAiLowerRailLink />}
+          {primaryItems.filter(item => item.key !== "dashboard").map(item => (
+            <NavLink key={item.key} item={item} active={active} />
+          ))}
           <p className="sr-only">Planning</p>
-          <div aria-hidden className="h-3" />
-          {planningItems.map((item) => (
+          {planningItems.map(item => (
             <NavLink key={item.key} item={item} active={active} badge={badgeFor(item)} />
           ))}
-          <p className="sr-only">Manage</p>
-          <div aria-hidden className="h-3" />
-          {manageItems.map((item) => (
-            <NavLink key={item.key} item={item} active={active} />
-          ))}
+          <details open={manageItems.some(item => item.key === active)}
+            className="hidden lg:block group-data-[collapsed=true]/sidebar:hidden">
+            <summary className="cursor-pointer rounded-field px-3 py-2 text-muted hover:bg-panel-hover">More</summary>
+            {manageItems.map(item => <NavLink key={item.key} item={item} active={active} />)}
+          </details>
+          <div className="lg:hidden group-data-[collapsed=true]/sidebar:block">
+            <p className="sr-only">Manage</p>
+            {manageItems.map(item => <NavLink key={item.key} item={item} active={active} />)}
+          </div>
         </nav>
       </SidebarShell>
     </>

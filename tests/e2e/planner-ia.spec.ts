@@ -71,6 +71,7 @@ test.describe.serial("Phase 1: navigation and information architecture", () => {
       .getByRole("navigation", { name: "Primary" })
       .first();
 
+    await sidebar.getByText("More", { exact: true }).click();
     // The sidebar hides flag-gated pages, so anything it does show has to
     // actually resolve. Reports used to be asserted absent; it ships now, and
     // the useful invariant is that no visible entry leads nowhere.
