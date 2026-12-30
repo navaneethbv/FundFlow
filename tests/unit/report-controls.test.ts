@@ -33,7 +33,7 @@ describe("report controls", () => {
 
   it("shows common presets and adjacent periods, named facets and legacy selected values", () => {
     const html = render();
-    for (const label of ["This month", "Last month", "Last 30 days", "Last 90 days", "Year to date", "Prior year", "Previous period", "Next period", "Checking", "archived", "Food", "Coffee shop", "Clear selections", "Trend interval", "Compare with"]) expect(html).toContain(label);
+    for (const label of ["Last 7 days", "Last 14 days", "Quarter to date", "Last quarter", "This month", "Last month", "Last 30 days", "Last 90 days", "Year to date", "Prior year", "Previous period", "Next period", "Checking", "archived", "Food", "Coffee shop", "Clear selections", "Trend interval", "Compare with"]) expect(html).toContain(label);
     expect(html).toMatch(/<option value="archived" selected="">archived<\/option>/);
     expect(html).toMatch(/<select[^>]*name="account"[^>]*multiple=""/);
   });
