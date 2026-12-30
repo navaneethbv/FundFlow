@@ -16,20 +16,24 @@ function RecentAlerts({ ownerId, filter }: Readonly<{ ownerId: string; filter: F
   useEffect(() => {
     let active = true;
     async function load() {
-      const query = createClient().from("notifications")
-        .select("id,title,body,created_at").eq("user_id", ownerId);
-      const filtered = filter === "Unread" ? query.is("read_at", null) : query.not("read_at", "is", null);
-      const { data, error } = await filtered.order("created_at", { ascending: false })
-        .order("id", { ascending: false }).limit(20);
-      if (active) setRows(error ? "error" : data);
+      try {
+        const query = createClient().from("notifications")
+          .select("id,title,body,created_at").eq("user_id", ownerId);
+        const filtered = filter === "Unread" ? query.is("read_at", null) : query.not("read_at", "is", null);
+        const { data, error } = await filtered.order("created_at", { ascending: false })
+          .order("id", { ascending: false }).limit(20);
+        if (active) setRows(error ? "error" : data);
+      } catch {
+        if (active) setRows("error");
+      }
     }
-    void load().catch(() => { if (active) setRows("error"); });
+    void load();
     return () => { active = false; };
   }, [ownerId, filter]);
 
-  if (rows === null) return <p role="status">Loading notifications…</p>;
+  if (rows === null) return <output>Loading notifications…</output>;
   if (rows === "error") return <p role="alert">Unable to load notifications. Reopen to retry.</p>;
-  if (!rows.length) return <p role="status">No {filter.toLowerCase()} notifications.</p>;
+  if (!rows.length) return <output>No {filter.toLowerCase()} notifications.</output>;
   return (
     <ul className="divide-y divide-panel-border">
       {rows.map(row => (

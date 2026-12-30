@@ -49,6 +49,7 @@ export default function DashboardWidgetGrid({
   data,
   goals,
   cumulativeSpend,
+  spendByCurrency,
   monthLabel,
   previousMonthLabel,
   recentTransactions,
@@ -63,6 +64,7 @@ export default function DashboardWidgetGrid({
   data: DashboardWidgetGridData;
   goals: GoalSummaryItem[];
   cumulativeSpend: CumulativeSpendDay[];
+  spendByCurrency?: { currency: string; days: CumulativeSpendDay[] }[];
   monthLabel: string;
   previousMonthLabel: string;
   recentTransactions: ComponentProps<typeof RecentActivity>["transactions"];
@@ -100,6 +102,7 @@ export default function DashboardWidgetGrid({
         return (
           <SpendingCompareWidget
             days={cumulativeSpend}
+            byCurrency={spendByCurrency}
             monthLabel={monthLabel}
             previousMonthLabel={previousMonthLabel}
             currency={currency}

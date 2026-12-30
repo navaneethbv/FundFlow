@@ -5,6 +5,7 @@ import {
   type CumulativeSpendDay,
 } from "@/lib/dashboard";
 import { loadCanonicalProjection } from "@/lib/finance-query";
+import { partitionCashFlowByCurrency } from "@/lib/cash-flow";
 import { formatMonth } from "@/lib/format";
 import { buildInvestmentsPage, buildInvestmentAccountCoverage } from "@/lib/investments";
 import {
@@ -37,6 +38,7 @@ export { buildDashboardBudgetGroups } from "@/lib/dashboard-budget-groups";
  */
 
 export interface CumulativeSpendView {
+  byCurrency?: { currency: string; days: CumulativeSpendDay[] }[];
   days: CumulativeSpendDay[];
   monthLabel: string;
   previousMonthLabel: string;
@@ -54,7 +56,7 @@ export async function loadCumulativeSpend(
 ): Promise<CumulativeSpendView> {
   const previousMonth = shiftMonthKey(options.month, -1);
 
-  const { transactions } = await loadCanonicalProjection(supabase, {
+  const { transactions, currencyByAccountId } = await loadCanonicalProjection(supabase, {
     // `scopeQueryUserId` only distinguishes mine from household: household
     // drops the user_id filter so RLS blends in shared rows, and the id itself
     // never reaches the query.
@@ -68,8 +70,16 @@ export async function loadCumulativeSpend(
     accountId: options.selectedAccountId,
   });
 
+  const expenses = transactions.filter(row => row.flow === "expense");
+  const grouped = partitionCashFlowByCurrency(expenses, currencyByAccountId);
+  const byCurrency = Array.from(grouped, ([currency, rows]) => ({
+    currency,
+    days: computeCumulativeSpendByDay(rows, options.month, options.today),
+  }));
+  const primary = byCurrency.find(item => item.currency === "USD") ?? byCurrency[0];
   return {
-    days: computeCumulativeSpendByDay(transactions, options.month, options.today),
+    byCurrency,
+    days: primary?.days ?? computeCumulativeSpendByDay([], options.month, options.today),
     monthLabel: formatMonth(options.month),
     previousMonthLabel: formatMonth(previousMonth),
   };

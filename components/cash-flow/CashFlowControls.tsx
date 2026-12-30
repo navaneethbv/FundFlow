@@ -46,8 +46,8 @@ export default function CashFlowControls({
   householdId?: string;
 }>) {
   const index = periods.findIndex(period => period.key === current.selected);
-  const earlier = periods[index - 1];
-  const later = index >= 0 ? periods[index + 1] : undefined;
+  const earlier = index > 0 ? periods.at(index - 1) : undefined;
+  const later = index >= 0 ? periods.at(index + 1) : undefined;
   return (
     <section
       aria-label="Cash Flow controls"
@@ -56,7 +56,7 @@ export default function CashFlowControls({
       {periods.length > 1 && index >= 0 && (
         <nav aria-label="Cash flow period navigation" className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {earlier && <ButtonLink size="sm" href={cashFlowHref(current, { selected: earlier.key })}>← Show earlier</ButtonLink>}
-          <span className="mx-auto text-sm font-semibold" aria-live="polite">{periods[index]?.label}</span>
+          <span className="mx-auto text-sm font-semibold" aria-live="polite">{periods.at(index)?.label}</span>
           {later && <ButtonLink size="sm" href={cashFlowHref(current, { selected: later.key })}>Show later →</ButtonLink>}
         </nav>
       )}

@@ -48,7 +48,10 @@ test("request failures retain session and price-change actions for retry", async
   await page.getByRole("button", { name: "Revoke", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Could not reach the server. The session is still listed; retry revocation.");
   await expect(page.getByText("Other device", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Confirm change" }).click();
+  const confirm = page.getByRole("button", { name: "Confirm change" });
+  await expect(confirm).toBeHidden();
+  await page.getByText("Review price changes", { exact: true }).click();
+  await confirm.click();
   await expect(page.getByRole("alert")).toHaveText("Could not reach the server. The price change is not confirmed; try again.");
   await expect(page.getByText("Recorded", { exact: true })).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

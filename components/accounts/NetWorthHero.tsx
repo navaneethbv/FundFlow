@@ -16,7 +16,7 @@ function totalFor(totals: CurrencyTotal[], currency: string): number {
 type Series = Summary["netWorthSeries"];
 
 export function historyWindow(series: Series, days: number): Series {
-  const dates = Object.values(series).flat().map(point => point.date).sort();
+  const dates = Object.values(series).flat().map(point => point.date).sort((a, b) => a.localeCompare(b));
   const last = dates.at(-1);
   if (!last || !days) return series;
   const start = Date.parse(last) - (days - 1) * 86_400_000;
@@ -48,7 +48,7 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
   const min = Math.min(...allValues);
   const max = Math.max(...allValues);
   const range = max - min || 1;
-  const dates = allPoints.map(point => point.date).sort();
+  const dates = allPoints.map(point => point.date).sort((a, b) => a.localeCompare(b));
   const firstDate = dates[0];
   const lastDate = dates.at(-1);
   if (!firstDate || !lastDate) return null;
@@ -73,6 +73,8 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
         {Object.entries(summary.netWorthSeries).map(
           ([currency, series], seriesIndex) => {
             const points = series.map(point => ({
+              date: point.date,
+              estimated: point.estimated,
               x:
                 PAD +
                 (span === 0
@@ -113,10 +115,10 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
                       <title>{`${currency}: ${series[index + 1]!.date}${series[index + 1]!.estimated ? " (includes estimates)" : ""}`}</title>
                     </path>
                   ))}
-                {points.map((point, index) =>
-                  series[index]?.estimated || series.length === 1 ? (
+                {points.map(point =>
+                  point.estimated || series.length === 1 ? (
                     <circle
-                      key={series[index]!.date}
+                      key={point.date}
                       cx={point.x}
                       cy={point.y}
                       r={4}
@@ -124,7 +126,7 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
                       stroke={`var(--viz-${seriesIndex + 1})`}
                       strokeWidth={2}
                     >
-                      <title>{`${series[index]?.estimated ? "Estimate" : currency}: ${series[index]?.date}`}</title>
+                      <title>{`${point.estimated ? "Estimate" : currency}: ${point.date}`}</title>
                     </circle>
                   ) : null,
                 )}

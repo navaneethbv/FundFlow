@@ -10,6 +10,24 @@ import type { BudgetEnvelope } from "@/lib/planning";
 import { clientStub } from "../fixtures/supabase-query";
 
 describe("loadCumulativeSpend", () => {
+  it("keeps spending in distinct currencies instead of summing across accounts", async () => {
+    const supabase = clientStub({
+      transactions: { data: ["EUR", "USD"].map((code, index) => ({
+        id: code, account_id: code, user_id: "u", date: "2026-07-01",
+        amount: index + 1, pfc_primary: "FOOD_AND_DRINK", pending: false,
+      })) },
+      accounts: { data: ["EUR", "USD"].map(code => ({ id: code, iso_currency_code: code })) },
+      merchant_rules: { data: [] }, category_overrides: { data: [] },
+      transaction_splits: { data: [] }, linked_refunds: { data: [] },
+    });
+    const result = await loadCumulativeSpend(supabase as never, {
+      month: "2026-07", today: "2026-07-15", userId: "u", household: false,
+    });
+    expect(result.byCurrency?.map(item => [item.currency, item.days[0]?.thisMonth]))
+      .toEqual([["EUR", 1], ["USD", 2]]);
+    expect(result.days[0]?.thisMonth).toBe(2);
+  });
+
   it("loads cumulative spend view for single user", async () => {
     const supabase = clientStub({
       transactions: {
