@@ -184,7 +184,7 @@ function LoadingRangeSelect({ rangeHrefs, ...props }: Readonly<{
   const [pending, startTransition] = useTransition();
   return (
     <RangeSelect {...props} pending={pending} onLoadRange={next => {
-      const href = rangeHrefs[next];
+      const href = new Map(Object.entries(rangeHrefs)).get(String(next));
       if (href) startTransition(() => { router.push(href, { scroll: false }); });
     }} />
   );

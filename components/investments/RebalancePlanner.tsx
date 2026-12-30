@@ -18,12 +18,11 @@ import {
 } from "@/lib/portfolio-targets";
 import { createClient } from "@/lib/supabase/client";
 
-type Weights = Record<TargetClass, string>;
+type Weights = ReadonlyMap<TargetClass, string>;
 
 function toFields(targets: AllocationTargets | null): Weights {
-  return Object.fromEntries(
-    TARGET_CLASSES.map((label) => [label, String(targets?.weights[label] ?? 0)]),
-  ) as Weights;
+  const stored = new Map<string, number>(Object.entries(targets?.weights ?? {}));
+  return new Map(TARGET_CLASSES.map((label) => [label, String(stored.get(label) ?? 0)]));
 }
 
 /** An empty or half-typed field is invalid, never a silent zero. */
@@ -149,7 +148,7 @@ export default function RebalancePlanner({ initial, subtotals, currency }: Reado
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const sum = TARGET_CLASSES.reduce((total, label) => total + (toNumber(weights[label]) || 0), 0);
+  const sum = TARGET_CLASSES.reduce((total, label) => total + (toNumber(weights.get(label) ?? "") || 0), 0);
 
   function fillCurrentMix() {
     const plan = buildRebalancePlan({
@@ -161,7 +160,7 @@ export default function RebalancePlanner({ initial, subtotals, currency }: Reado
     const largest = rounded.toSorted((a, b) => b.pct - a.pct)[0];
     if (largest) largest.pct += 100 - rounded.reduce((total, row) => total + row.pct, 0);
     const byLabel = new Map(rounded.map((row) => [row.label, row.pct]));
-    setWeights(Object.fromEntries(TARGET_CLASSES.map((label) => [label, String(byLabel.get(label) ?? 0)])) as Weights);
+    setWeights(new Map(TARGET_CLASSES.map((label) => [label, String(byLabel.get(label) ?? 0)])));
   }
 
   async function submit(event: React.SyntheticEvent) {
@@ -169,7 +168,7 @@ export default function RebalancePlanner({ initial, subtotals, currency }: Reado
     setStatus("");
     const result = validateAllocationTargets({
       band: toNumber(band),
-      weights: Object.fromEntries(TARGET_CLASSES.map((label) => [label, toNumber(weights[label])])),
+      weights: Object.fromEntries(TARGET_CLASSES.map((label) => [label, toNumber(weights.get(label) ?? "")])),
     });
     if (!result.ok) {
       setError(result.error);
@@ -211,8 +210,8 @@ export default function RebalancePlanner({ initial, subtotals, currency }: Reado
             {TARGET_CLASSES.map((label) => (
               <Field key={label} label={`${label} %`} htmlFor={`target-${label}`}>
                 <Input id={`target-${label}`} type="number" inputMode="decimal" min={0} max={100} step="0.1"
-                  value={weights[label]}
-                  onChange={(event) => { setWeights((current) => ({ ...current, [label]: event.target.value })); }} />
+                  value={weights.get(label) ?? ""}
+                  onChange={(event) => { setWeights((current) => new Map(current).set(label, event.target.value)); }} />
               </Field>
             ))}
           </div>

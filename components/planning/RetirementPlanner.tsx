@@ -33,16 +33,17 @@ function toNumber(raw: string): number {
   return raw.trim() === "" ? Number.NaN : Number(raw);
 }
 
-function toInputs(fields: Record<FieldKey, string>, streams: StreamFields[]): RetirementInputs {
+function toInputs(fields: ReadonlyMap<FieldKey, string>, streams: StreamFields[]): RetirementInputs {
+  const read = (key: FieldKey) => toNumber(fields.get(key) ?? "");
   return {
-    currentAge: toNumber(fields.currentAge),
-    retirementAge: toNumber(fields.retirementAge),
-    endAge: toNumber(fields.endAge),
-    currentSavings: toNumber(fields.currentSavings),
-    annualContribution: toNumber(fields.monthlyContribution) * 12,
-    annualSpending: toNumber(fields.monthlySpending) * 12,
-    realReturnBefore: toNumber(fields.realReturnBefore),
-    realReturnAfter: toNumber(fields.realReturnAfter),
+    currentAge: read("currentAge"),
+    retirementAge: read("retirementAge"),
+    endAge: read("endAge"),
+    currentSavings: read("currentSavings"),
+    annualContribution: read("monthlyContribution") * 12,
+    annualSpending: read("monthlySpending") * 12,
+    realReturnBefore: read("realReturnBefore"),
+    realReturnAfter: read("realReturnAfter"),
     streams: streams.map((stream) => ({
       id: stream.id,
       name: stream.name,
@@ -102,7 +103,7 @@ export default function RetirementPlanner({ age, currentSavings, monthlyContribu
   monthlySpending: number;
 }>) {
   const startAge = age ?? 35;
-  const [fields, setFields] = useState<Record<FieldKey, string>>({
+  const [fields, setFields] = useState<ReadonlyMap<FieldKey, string>>(() => new Map<FieldKey, string>(Object.entries({
     currentAge: String(startAge),
     retirementAge: String(Math.max(65, startAge)),
     endAge: String(Math.max(95, startAge)),
@@ -111,7 +112,7 @@ export default function RetirementPlanner({ age, currentSavings, monthlyContribu
     monthlySpending: String(Math.max(0, Math.round(monthlySpending))),
     realReturnBefore: "4",
     realReturnAfter: "2.5",
-  });
+  }) as [FieldKey, string][]));
   const [streams, setStreams] = useState<StreamFields[]>([]);
   const nextStream = useRef(1);
   const input = toInputs(fields, streams);
@@ -129,8 +130,8 @@ export default function RetirementPlanner({ age, currentSavings, monthlyContribu
       <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {FIELDS.map(([key, label, step]) => (
           <Field key={key} label={label} htmlFor={`retirement-${key}`}>
-            <Input id={`retirement-${key}`} type="number" inputMode="decimal" step={step} value={fields[key]}
-              onChange={(event) => { setFields((current) => ({ ...current, [key]: event.target.value })); }} />
+            <Input id={`retirement-${key}`} type="number" inputMode="decimal" step={step} value={fields.get(key) ?? ""}
+              onChange={(event) => { setFields((current) => new Map(current).set(key, event.target.value)); }} />
           </Field>
         ))}
       </div>

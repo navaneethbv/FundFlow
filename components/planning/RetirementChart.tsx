@@ -15,7 +15,7 @@ export default function RetirementChart({ points, retirementAge }: Readonly<{
   const last = points.at(-1);
   if (!first || !last || points.length < 2) return null;
   const ticks = niceTicks(Math.max(1, ...points.map((point) => point.balance)));
-  const top = ticks.at(-1)!;
+  const top = ticks.at(-1) ?? 1;
   const plotWidth = W - PAD.left - PAD.right;
   const baseline = H - PAD.bottom;
   const xFor = (age: number) => PAD.left + ((age - first.age) / (last.age - first.age)) * plotWidth;

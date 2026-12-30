@@ -22,7 +22,7 @@ Sure is AGPL-3.0 and FundFlow is Apache-2.0, so only ideas were taken: no Sure c
 | Allocation targets, drift, and rebalancing | Investments | On |
 | Dividends and interest over 12 months | Investments | On |
 | Retirement plan with pensions, depletion age, and earliest workable age | Planning tools | On |
-| Bank fees, uncovered bill, recurring share of income, and net worth milestone insights | Notifications | Behind `insightGenerators`; needs `20261230100000_money_health_insight_preferences.sql` |
+| Bank fees, uncovered bill, recurring share of income, and net worth milestone insights | Notifications | Behind `insightGenerators`; its migration is applied to production |
 
 ## Already present in FundFlow
 
