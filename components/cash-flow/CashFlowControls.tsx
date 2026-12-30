@@ -1,3 +1,4 @@
+import ButtonLink from "@/components/ui/ButtonLink";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 
 export interface CashFlowControlValues {
@@ -44,11 +45,21 @@ export default function CashFlowControls({
   currencies: string[];
   householdId?: string;
 }>) {
+  const index = periods.findIndex(period => period.key === current.selected);
+  const earlier = periods[index - 1];
+  const later = index >= 0 ? periods[index + 1] : undefined;
   return (
     <section
       aria-label="Cash Flow controls"
       className="rounded-card border border-panel-border bg-panel p-4 shadow-card"
     >
+      {periods.length > 1 && index >= 0 && (
+        <nav aria-label="Cash flow period navigation" className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {earlier && <ButtonLink size="sm" href={cashFlowHref(current, { selected: earlier.key })}>← Show earlier</ButtonLink>}
+          <span className="mx-auto text-sm font-semibold" aria-live="polite">{periods[index]?.label}</span>
+          {later && <ButtonLink size="sm" href={cashFlowHref(current, { selected: later.key })}>Show later →</ButtonLink>}
+        </nav>
+      )}
       <div className="grid gap-4 xl:grid-cols-[auto_auto_1fr] xl:items-end">
         <fieldset>
           <legend className="eyebrow mb-2">Period</legend>

@@ -1,3 +1,7 @@
+## 2026-12-29 — Workflow comparison
+
+The Accounts chart aligns currency snapshots by calendar date. Range selection is relative to the newest snapshot. The notification preview reads up to 20 items per tab on demand, leaving read state and settings to the full page. Recurring filters affect occurrences only.
+
 ## 2026-11-30 — UI audit fixes, quick wins, and release-candidate flags
 
 Branch `ui/audit-fixes-and-quick-wins` (based on `main` `c507850f`) resolves

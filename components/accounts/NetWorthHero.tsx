@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Panel from "@/components/ui/Panel";
 import { linePath } from "@/lib/chart-utils";
 import { formatCurrency } from "@/lib/format";
@@ -8,6 +11,18 @@ type Summary = AccountsPageData["summary"];
 
 function totalFor(totals: CurrencyTotal[], currency: string): number {
   return totals.find((entry) => entry.currency === currency)?.amount ?? 0;
+}
+
+type Series = Summary["netWorthSeries"];
+
+export function historyWindow(series: Series, days: number): Series {
+  const dates = Object.values(series).flat().map(point => point.date).sort();
+  const last = dates.at(-1);
+  if (!last || !days) return series;
+  const start = Date.parse(last) - (days - 1) * 86_400_000;
+  return Object.fromEntries(Object.entries(series).map(([currency, points]) =>
+    [currency, points.filter(point => Date.parse(point.date) >= start)]
+  ).filter(([, points]) => points?.length));
 }
 
 function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
@@ -33,8 +48,12 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
   const min = Math.min(...allValues);
   const max = Math.max(...allValues);
   const range = max - min || 1;
-  const firstDate = allPoints[0]?.date;
-  const lastDate = allPoints.at(-1)?.date;
+  const dates = allPoints.map(point => point.date).sort();
+  const firstDate = dates[0];
+  const lastDate = dates.at(-1);
+  if (!firstDate || !lastDate) return null;
+  const origin = Date.parse(firstDate);
+  const span = Date.parse(lastDate) - origin;
 
   return (
     <div className="space-y-1.5">
@@ -53,12 +72,12 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
         />
         {Object.entries(summary.netWorthSeries).map(
           ([currency, series], seriesIndex) => {
-            const points = series.map((point, index) => ({
+            const points = series.map(point => ({
               x:
                 PAD +
-                (series.length === 1
+                (span === 0
                   ? (W - PAD * 2) / 2
-                  : (index / (series.length - 1)) * (W - PAD * 2)),
+                  : ((Date.parse(point.date) - origin) / span) * (W - PAD * 2)),
               y: PAD + (1 - (point.value - min) / range) * (H - PAD * 2),
             }));
             return (
@@ -95,7 +114,7 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
                     </path>
                   ))}
                 {points.map((point, index) =>
-                  series[index]!.estimated ? (
+                  series[index]?.estimated || series.length === 1 ? (
                     <circle
                       key={series[index]!.date}
                       cx={point.x}
@@ -105,7 +124,7 @@ function HistoryChart({ summary }: Readonly<{ summary: Summary }>) {
                       stroke={`var(--viz-${seriesIndex + 1})`}
                       strokeWidth={2}
                     >
-                      <title>{`Estimate: ${series[index]!.date}`}</title>
+                      <title>{series[index]?.estimated ? "Estimate" : currency} · {series[index]?.date}</title>
                     </circle>
                   ) : null,
                 )}
@@ -140,14 +159,27 @@ export default function NetWorthHero({
   summary: Summary;
   historyStartsOn: string | null;
 }>) {
+  const [days, setDays] = useState(0);
   const primaryCurrency = summary.currencies[0];
   if (!primaryCurrency) return null;
 
   const netWorth = totalFor(summary.netWorth, primaryCurrency);
   const monthChange = summary.netWorthMonthChange[primaryCurrency];
 
+  const series = historyWindow(summary.netWorthSeries, days);
+  const hasNotes = Object.values(series).some(points => points.some(point => point.labels?.length));
+
   return (
-    <Panel eyebrow="Net worth">
+    <Panel eyebrow="Net worth" action={
+      <select aria-label="Net worth history range" value={days} onChange={event => { setDays(Number(event.target.value)); }}
+        className="min-h-11 rounded-field border border-panel-border bg-panel px-3 text-sm pointer-fine:min-h-9">
+        <option value={7}>Last 7 days</option>
+        <option value={30}>Last 30 days</option>
+        <option value={90}>Last 90 days</option>
+        <option value={365}>Last 365 days</option>
+        <option value={0}>All history</option>
+      </select>
+    }>
       <p data-money className="metric-value text-4xl">
         {formatCurrency(netWorth, primaryCurrency)}
       </p>
@@ -168,10 +200,8 @@ export default function NetWorthHero({
         </p>
       )}
       <div className="mt-5">
-        <HistoryChart summary={summary} />
-        {Object.values(summary.netWorthSeries)
-          .flat()
-          .some((point) => point.labels?.length) && (
+        <HistoryChart summary={{ ...summary, netWorthSeries: series }} />
+        {hasNotes && (
           <p className="mt-2 text-sm text-muted">
             Dashed segments and hollow points include estimates or stale carried
             values. Open the daily balance table for sources and stale dates.
@@ -191,15 +221,13 @@ export default function NetWorthHero({
                 <th className="px-2 py-2 text-right font-semibold">
                   Net worth
                 </th>
-                {Object.values(summary.netWorthSeries)
-                  .flat()
-                  .some((point) => point.labels?.length) && (
+                {hasNotes && (
                   <th className="px-2 py-2 font-semibold">History notes</th>
                 )}
               </tr>
             </thead>
             <tbody>
-              {Object.entries(summary.netWorthSeries).flatMap(
+              {Object.entries(series).flatMap(
                 ([currency, series]) =>
                   series.map((point) => (
                     <tr
@@ -216,9 +244,7 @@ export default function NetWorthHero({
                       >
                         {formatCurrency(point.value, currency)}
                       </td>
-                      {Object.values(summary.netWorthSeries)
-                        .flat()
-                        .some((entry) => entry.labels?.length) && (
+                      {hasNotes && (
                         <td className="px-2 py-2">
                           {point.labels?.join("; ") ?? ""}
                         </td>

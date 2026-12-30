@@ -32,6 +32,7 @@ interface PageProps {
     month?: string | string[];
     scope?: string | string[];
     tab?: string | string[];
+    flow?: string | string[];
     view?: string | string[];
   }>;
 }
@@ -60,9 +61,11 @@ function recurringHref(input: {
   month: string;
   scope?: string;
   tab?: RecurringTab;
+  flow?: string;
   view?: "calendar" | "list" | "paycheck";
 }): string {
   const params = new URLSearchParams({ month: input.month });
+  if (input.flow) params.set("flow", input.flow);
   if (input.scope) params.set("scope", input.scope);
   if (input.tab && input.tab !== "upcoming") params.set("tab", input.tab);
   if (input.view === "calendar") params.set("view", "calendar");
@@ -187,6 +190,24 @@ function RecurringPanelContent({
   );
 }
 
+function OccurrenceFilters({ baseLink, tab, view }: Readonly<{
+  baseLink: { month: string; scope?: string; flow?: string };
+  tab: RecurringTab;
+  view: RecurringView;
+}>) {
+  if (view === "paycheck" || (tab === "manage" && view === "list")) return null;
+  return (
+    <div className="mb-4">
+      <SegmentedControl ariaLabel="Filter occurrences" items={[
+        { label: "All", href: recurringHref({ ...baseLink, tab, view, flow: undefined }), active: !baseLink.flow },
+        { label: "Income", href: recurringHref({ ...baseLink, tab, view, flow: "income" }), active: baseLink.flow === "income" },
+        { label: "Expenses", href: recurringHref({ ...baseLink, tab, view, flow: "expenses" }), active: baseLink.flow === "expenses" },
+      ]} />
+      {baseLink.flow && <p className="mt-1 text-xs text-muted">Only the occurrences below are filtered. The monthly totals include all items.</p>}
+    </div>
+  );
+}
+
 function RecurringSurface({
   userEmail,
   loaded,
@@ -211,7 +232,7 @@ function RecurringSurface({
   tab: RecurringTab;
   view: RecurringView;
   links: Record<RecurringTab, string>;
-  baseLink: { month: string; scope?: string };
+  baseLink: { month: string; scope?: string; flow?: string };
   paycheckViewEnabled: boolean;
   paycheckPlan: Awaited<ReturnType<typeof loadPaycheckPlan>> | null;
   billsViewsEnabled: boolean;
@@ -243,7 +264,7 @@ function RecurringSurface({
         <Link href={recurringHref({ ...baseLink, tab, view, month: shiftMonth(month, -1) })} aria-label="Previous month" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-panel-border bg-panel"><ChevronLeft aria-hidden className="h-4 w-4" /></Link>
         <span className="min-w-[7rem] text-center text-sm font-bold">{formatMonth(month)}</span>
         <Link href={recurringHref({ ...baseLink, tab, view, month: shiftMonth(month, 1) })} aria-label="Next month" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-panel-border bg-panel"><ChevronRight aria-hidden className="h-4 w-4" /></Link>
-        {month !== currentMonth && <Link href={recurringHref({ ...baseLink, tab, view, month: currentMonth })} className="inline-flex min-h-11 items-center rounded-field border border-panel-border bg-panel px-4 text-sm font-semibold">Today</Link>}
+        <Link href={recurringHref({ ...baseLink, tab, view, month: currentMonth })} className="inline-flex min-h-11 items-center rounded-field border border-panel-border bg-panel px-4 text-sm font-semibold">Today</Link>
       </div>
       <div className="mt-6 space-y-4">
         {loaded.stale && <Panel tone="warning"><p className="text-sm font-semibold">Recurring data may be stale.</p><p className="mt-1 text-sm text-muted">Refresh connected accounts before relying on this month.</p></Panel>}
@@ -268,20 +289,21 @@ function RecurringSurface({
         {billsViewsEnabled && <MonthPulse occurrences={loaded.view.occurrences} currency={loaded.currency} />}
         <Panel
           title={panelTitle(view)}
-          eyebrow="This month"
+          eyebrow={formatMonth(month)}
           action={<SegmentedControl ariaLabel="Occurrences view" items={[
             { label: "List", href: recurringHref({ ...baseLink, tab, view: "list" }), active: view === "list" },
             { label: "Calendar", href: recurringHref({ ...baseLink, tab, view: "calendar" }), active: view === "calendar" },
             ...(paycheckViewEnabled ? [{ label: "Paycheck", href: recurringHref({ ...baseLink, tab, view: "paycheck" }), active: view === "paycheck" }] : []),
           ]} />}
         >
+          <OccurrenceFilters baseLink={baseLink} tab={tab} view={view} />
           <RecurringPanelContent
             view={view}
             paycheckPlan={paycheckPlan}
             month={month}
             today={today}
             currency={loaded.currency}
-            occurrences={loaded.view.occurrences}
+            occurrences={loaded.view.occurrences.filter(item => !baseLink.flow || item.isIncome === (baseLink.flow === "income"))}
             streams={loaded.allStreams}
             manualItems={loaded.manualItems}
             tab={tab}
@@ -314,7 +336,9 @@ export default async function RecurringPage({ searchParams }: Readonly<PageProps
     today,
   });
   const scope = serializeFinancialScope(loaded.scope);
-  const baseLink = { month, scope };
+  const rawFlow = firstSearchParam(params.flow);
+  const flow = rawFlow === "income" || rawFlow === "expenses" ? rawFlow : undefined;
+  const baseLink = { month, scope, flow };
   const links: Record<RecurringTab, string> = {
     overdue: recurringHref({ ...baseLink, tab: "overdue" }),
     upcoming: recurringHref({ ...baseLink, tab: "upcoming" }),
