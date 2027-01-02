@@ -482,7 +482,8 @@ Invariants:
   transient send failure can catch up. A send the provider rejects with a 5xx
   is permanent (`isPermanentDeliveryError`) and is not retried, otherwise an
   undeliverable address burns an attempt every hour until the period rolls.
-- The monthly backup cron deduplicates through `public.backup_deliveries`, a cron-only journal keyed on `(user_id, period)`.
+- The monthly backup cron checks production `SMTP_FROM`, `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` before collecting data or claiming deliveries. Missing settings return `503 SMTP_NOT_CONFIGURED` without changing the journal.
+  The monthly backup cron deduplicates through `public.backup_deliveries`, a cron-only journal keyed on `(user_id, period)`.
   The insert claims a delivery; `send_started_at` is persisted before SMTP is contacted, and the completion write checks both errors and affected rows.
   Stale claims may be reclaimed after 30 minutes only if sending never started.
   Once sending may have started, a missing completion marker produces `BackupDeliveryUncertainError` and a failed cron response until an operator reconciles it with the mail provider.

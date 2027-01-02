@@ -57,6 +57,7 @@ vi.mock("@/lib/notifications", () => ({
 
 vi.mock("@/lib/reporting", () => ({
   sendDailyDigestEmail: vi.fn().mockResolvedValue(undefined),
+  assertMailConfigured: vi.fn(),
   sendBackupEmail: vi.fn().mockResolvedValue(undefined),
 }));
 

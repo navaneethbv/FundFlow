@@ -16,6 +16,15 @@ function senderAddress(): string {
   return "FundFlow <onboarding@resend.dev>";
 }
 
+/** Validate production email settings before a cron claims any deliveries. */
+export function assertMailConfigured(): void {
+  if (process.env.NODE_ENV !== "production") return;
+  senderAddress();
+  if (![process.env.SMTP_HOST, process.env.SMTP_USER, process.env.SMTP_PASS].every((value) => value?.trim())) {
+    throw new Error("SMTP is not configured (SMTP_HOST/SMTP_USER/SMTP_PASS); refusing to send financial email");
+  }
+}
+
 async function createMailTransport() {
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT ?? "587");

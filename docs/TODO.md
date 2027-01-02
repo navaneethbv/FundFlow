@@ -1,13 +1,13 @@
 # FundFlow: open work
 
-Open items only, checked against the code on 2026-12-30.
+Open items only, checked against the code on 2027-01-01.
 Shipped work and older checkpoints are in [the archive](archive/README.md); hidden features are in [the flag guide](FEATURE_FLAGS.md).
 
 ## Needs the owner
 
 - **Monthly backups are failing.**
-  Every run listed from September to December 2026 failed; the December 2 run reported 29 users, 0 sent, 29 failed.
-  The app reaches the send step and then cannot confirm delivery.
+  The January 1 run reported 29 users, 0 sent, 29 failed. Read-only production checks found no `SMTP_FROM` in Vercel and 29 January journal rows with sending started but no delivery marker.
+  The cron now rejects missing SMTP settings before creating claims, rather than recording configuration failures as uncertain deliveries. Existing rows still require reconciliation.
   The October investigation traced this to the email provider rejecting recipients until a sender domain is verified.
   Verify a domain with the provider, set `SMTP_FROM` to it, then reconcile the delivery journal before retrying ([how](ARCHITECTURE.md#subsystem-invariants-in-full)).
 - **Choose which hidden features to turn on.** See [the flag guide](FEATURE_FLAGS.md).
