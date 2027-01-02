@@ -3,6 +3,14 @@
 The latest state, for whoever picks this up next.
 Open work is in [TODO](TODO.md). Earlier sessions are in [the archive](archive/HANDOFF-2026-08-to-12.md).
 
+## 2027-01-01: monthly backup configuration failure
+
+Run `53171450445` failed with 29 `BackupDeliveryUncertainError` results. Read-only Vercel configuration inspection confirmed `SMTP_FROM` is absent; the production journal has 29 January send boundaries and no completion markers. The original runtime logs have expired under the hosting plan, so historical delivery outcomes cannot be inferred from those markers alone.
+
+Added a production SMTP preflight before any profile collection or delivery claims. Missing sender/transport settings return `503 SMTP_NOT_CONFIGURED` and leave the journal untouched. Regression coverage verifies no archive, send, or claim occurs and a corrected configuration can succeed. Existing uncertain-delivery protection is unchanged. No production journal rows were modified and no backup emails were triggered.
+
+Delivery remains blocked until a verified sender is configured and the existing January records are reconciled. The October provider restriction and reserved-domain test accounts remain relevant; see TODO. Dependency freshness was checked; unrelated UI and breaking toolchain updates are outside this incident fix.
+
 ## 2026-12-30 planning and budget review
 
 Budget suggestions now use only active, undismissed outflows for recurring expenses. Amortization validates calendar dates and computes interest from principal cents. Retirement calculations preserve small returns near zero. No schema changes are required.

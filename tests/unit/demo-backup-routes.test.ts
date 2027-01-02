@@ -26,8 +26,10 @@ vi.mock("@/lib/dashboard-cache", () => ({
   invalidateDashboardCache: (...args: unknown[]) => mockInvalidate(...args),
 }));
 
+const mockAssertMailConfigured = vi.fn();
 const mockSendBackupEmail = vi.fn<(...args: unknown[]) => unknown>();
 vi.mock("@/lib/reporting", () => ({
+  assertMailConfigured: () => mockAssertMailConfigured(),
   sendBackupEmail: (...args: unknown[]) => mockSendBackupEmail(...args),
 }));
 
@@ -168,6 +170,7 @@ function buildServiceClient(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockAssertMailConfigured.mockReset();
   env.cronSecret = "cron-secret";
   env.backupEncKey = "backup-key";
   serviceClient = buildServiceClient();
@@ -426,6 +429,33 @@ describe("GET /api/cron/backup", () => {
       "backup",
       expect.objectContaining({ failed: 1, total: 1 }),
     );
+  });
+
+  it("rejects missing SMTP configuration before claiming or collecting any backup", async () => {
+    serviceClient = buildServiceClient({ profiles: { data: [{ id: USER }] } });
+    mockAssertMailConfigured.mockImplementation(() => {
+      throw new Error("SMTP is not configured (SMTP_FROM)");
+    });
+
+    const res = await backupGet(cronRequest());
+
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toEqual({ ok: false, error: "SMTP_NOT_CONFIGURED" });
+    expect(serviceClient.journalLog).toEqual([]);
+    expect(mockBuildBackupArchive).not.toHaveBeenCalled();
+    expect(mockSendBackupEmail).not.toHaveBeenCalled();
+    expect(mockAlertCronFailure).toHaveBeenCalledWith("backup", {
+      failed: 1, total: 1, firstError: "SMTP_NOT_CONFIGURED",
+    });
+
+    // Fixing the configuration permits the next invocation to send normally.
+    mockAssertMailConfigured.mockReset();
+    serviceClient = buildServiceClient({
+      profiles: { data: [{ id: USER }] },
+      transactions: { data: [{ date: "2026-07-01", amount: 10 }] },
+    });
+    expect((await backupGet(cronRequest())).status).toBe(200);
+    expect(mockSendBackupEmail).toHaveBeenCalledOnce();
   });
 
   it("skips a user whose email cannot be resolved", async () => {

@@ -11,7 +11,7 @@ import {
   RECEIPT_ASSETS_KEY,
   RECEIPT_ASSETS_OMITTED_KEY,
 } from "@/lib/user-data";
-import { sendBackupEmail } from "@/lib/reporting";
+import { assertMailConfigured, sendBackupEmail } from "@/lib/reporting";
 import { alertCronFailure } from "@/lib/cron-alert";
 import { errorResponse, requireCronAuth } from "@/lib/http";
 import { logError } from "@/lib/log";
@@ -279,6 +279,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { ok: false, error: "BACKUP_ENC_KEY not configured" },
       { status: 500 },
+    );
+  }
+
+  // Configuration errors prove no send was attempted. Detect them before
+  // creating claims, otherwise every user gets stuck behind the send boundary.
+  try {
+    assertMailConfigured();
+  } catch {
+    await alertCronFailure("backup", {
+      failed: 1,
+      total: 1,
+      firstError: "SMTP_NOT_CONFIGURED",
+    });
+    return NextResponse.json(
+      { ok: false, error: "SMTP_NOT_CONFIGURED" },
+      { status: 503 },
     );
   }
 

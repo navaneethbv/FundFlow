@@ -26,6 +26,7 @@ vi.mock("nodemailer", () => {
 });
 
 import {
+  assertMailConfigured,
   sendWeeklyReportEmail,
   sendDailyDigestEmail,
   sendCronAlertEmail,
@@ -46,6 +47,30 @@ describe("lib/reporting", () => {
   afterEach(() => {
     process.env = originalEnv;
     vi.unstubAllEnvs();
+  });
+
+  it.each(["SMTP_FROM", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"])(
+    "rejects missing or blank %s in production before opening a transport",
+    (key) => {
+      vi.stubEnv("NODE_ENV", "production");
+      Object.assign(process.env, {
+        SMTP_FROM: "FundFlow <backup@example.com>", SMTP_HOST: "smtp.example.com",
+        SMTP_USER: "user", SMTP_PASS: "pass",
+      });
+      expect(() => assertMailConfigured()).not.toThrow();
+      delete process.env[key];
+      expect(() => assertMailConfigured()).toThrow("SMTP is not configured");
+      process.env[key] = "   ";
+      expect(() => assertMailConfigured()).toThrow("SMTP is not configured");
+      expect(mocks.mockCreateTransport).not.toHaveBeenCalled();
+      expect(mocks.mockSendMail).not.toHaveBeenCalled();
+    },
+  );
+
+  it("allows the development preview without production SMTP settings", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    for (const key of ["SMTP_FROM", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"]) delete process.env[key];
+    expect(() => assertMailConfigured()).not.toThrow();
   });
 
   it("sends weekly report using ethereal test account in development", async () => {
